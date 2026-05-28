@@ -62,7 +62,7 @@ Download and install Python 3.8+ from [python.org](https://www.python.org/downlo
 Check the **"Add Python to PATH"** option during installation.
 
 ### 1. Easiest Way (For Users)
-Simply download the latest `comacro_Setup.exe` from the **[Releases](https://github.com/ardakin/comacro/releases)** page and run it. It automatically installs everything needed.
+Simply download the latest `comacro_Setup.zip` from the **[Releases](https://github.com/ardakin/comacro/releases)** page and run it. It automatically installs everything needed.
 
 ### 2. Install Dependencies (For Developers)
 Double-click `install_requirements.bat` in the project folder.
@@ -97,7 +97,7 @@ If successful, `dist\comacro.exe` will be created.
 1. Install [Inno Setup 6](https://jrsoftware.org/isdl.php).
 2. Build the EXE first using `build.bat`.
 3. Double-click `build_installer.bat`.
-4. If successful, `installer\comacro_Setup.exe` will be created.
+4. If successful, `installer\comacro_Setup.zip` will be created.
 5. You can share this setup file with other computers — it will also install ViGEmBus automatically.
 
 ---
@@ -257,7 +257,7 @@ Python kütüphaneleri (`requirements.txt`):
 Kurulumda **"Add Python to PATH"** seçeneğini işaretle.
 
 ### 1. En Kolay Yol (Kullanıcılar İçin)
-Doğrudan **[Releases](https://github.com/ardakin/comacro/releases)** sayfasından en güncel `comacro_Setup.exe` dosyasını indirip kurun. Gerekli her şeyi otomatik yükler.
+Doğrudan **[Releases](https://github.com/ardakin/comacro/releases)** sayfasından en güncel `comacro_Setup.zip` dosyasını indirip kurun. Gerekli her şeyi otomatik yükler.
 
 ### 2. Bağımlılıkları Kur (Geliştiriciler İçin)
 Proje klasöründe `install_requirements.bat` dosyasını çift tıkla.  
@@ -295,7 +295,7 @@ Başarılı olursa `dist\comacro.exe` oluşur.
 1. [Inno Setup 6](https://jrsoftware.org/isdl.php) kur.
 2. Önce `build.bat` ile EXE'yi oluştur.
 3. `build_installer.bat` dosyasını çift tıkla.
-4. Başarılı olursa `installer\comacro_Setup.exe` oluşur.
+4. Başarılı olursa `installer\comacro_Setup.zip` oluşur.
 5. Bu setup dosyasını başka bilgisayarlara atabilirsin — otomatik olarak ViGEmBus kurulumunu da yapar.
 
 ---

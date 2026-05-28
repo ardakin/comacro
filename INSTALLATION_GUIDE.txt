@@ -12,7 +12,7 @@ application on your computer.
 If you don't have Python installed on your computer and don't want to 
 deal with technical details, the easiest way is to use our setup package.
 
-1. Download the latest "comacro_Setup.exe" from the GitHub Releases page:
+1. Download the latest "comacro_Setup.zip" from the GitHub Releases page:
    https://github.com/ardakin/comacro/releases
 2. Follow the installation steps. The setup program will:
    - Install the application on your computer.
@@ -44,7 +44,7 @@ To create a new EXE and Setup after making your own changes:
 
 1. Run "build.bat" -> "dist/comacro.exe" will be created.
 2. Install Inno Setup 6 (https://jrsoftware.org/isdl.php).
-3. Run "build_installer.bat" -> "installer/comacro_Setup.exe" will be created.
+3. Run "build_installer.bat" -> "installer/comacro_Setup.zip" will be created.
 
 ---------------------------------------------------------------------
   ⚠️ IMPORTANT WARNING
@@ -75,7 +75,7 @@ Bu rehber, comacro uygulamasını bilgisayarınıza nasıl kurup
 Eğer bilgisayarınızda Python yüklü değilse ve teknik detaylarla uğraşmak
 istemiyorsanız en kolay yol oluşturduğumuz hazır kurulum paketini kullanmaktır.
 
-1. GitHub Releases sayfasından en güncel "comacro_Setup.exe" dosyasını indirin:
+1. GitHub Releases sayfasından en güncel "comacro_Setup.zip" dosyasını indirin:
    https://github.com/ardakin/comacro/releases
 2. Kurulum adımlarını takip edin. Setup programı:
    - Uygulamayı bilgisayarınıza yükler.
@@ -112,7 +112,7 @@ Kendi yaptığınız değişikliklerden sonra yeni EXE ve Setup oluşturmak içi
 1. "build_launcher.bat" dosyasını çalıştırın -> "dist/comacroLauncher.exe" oluşur.
 2. "build.bat" dosyasını çalıştırın -> "dist/comacro.exe" oluşur.
 3. Inno Setup 6 programını kurun (https://jrsoftware.org/isdl.php).
-4. "build_installer.bat" dosyasını çalıştırın -> "installer/comacro_Setup.exe" oluşur.
+4. "build_installer.bat" dosyasını çalıştırın -> "installer/comacro_Setup.zip" oluşur.
 
 ---------------------------------------------------------------------
   ⚠️ ÖNEMLİ UYARI
