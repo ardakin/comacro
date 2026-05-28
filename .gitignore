@@ -1,0 +1,33 @@
+# Environments
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller
+build/
+dist/
+*.spec
+installer/
+
+# User-specific profiles
+profiles/*.json
+!profiles/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Any driver files if you don't want them tracked (optional, but probably good to track it or leave it)
+# ViGEmBus_1.22.0_x64_x86_arm64.exe (Uncomment if you want to ignore the driver from repo)
