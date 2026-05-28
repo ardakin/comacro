@@ -12,7 +12,8 @@ application on your computer.
 If you don't have Python installed on your computer and don't want to 
 deal with technical details, the easiest way is to use our setup package.
 
-1. Run the "comacro_Setup.exe" file located in the "installer" folder.
+1. Download the latest "comacro_Setup.exe" from the GitHub Releases page:
+   https://github.com/ardakin/comacro/releases
 2. Follow the installation steps. The setup program will:
    - Install the application on your computer.
    - Automatically install the virtual gamepad driver (ViGEmBus) in the background.
@@ -74,7 +75,8 @@ Bu rehber, comacro uygulamasını bilgisayarınıza nasıl kurup
 Eğer bilgisayarınızda Python yüklü değilse ve teknik detaylarla uğraşmak
 istemiyorsanız en kolay yol oluşturduğumuz hazır kurulum paketini kullanmaktır.
 
-1. "installer" klasörü altındaki "comacro_Setup.exe" dosyasını çalıştırın.
+1. GitHub Releases sayfasından en güncel "comacro_Setup.exe" dosyasını indirin:
+   https://github.com/ardakin/comacro/releases
 2. Kurulum adımlarını takip edin. Setup programı:
    - Uygulamayı bilgisayarınıza yükler.
    - Arka planda sanal gamepad sürücüsünü (ViGEmBus) otomatik kurar.

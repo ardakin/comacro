@@ -61,7 +61,10 @@ Python packages (`requirements.txt`):
 Download and install Python 3.8+ from [python.org](https://www.python.org/downloads/).
 Check the **"Add Python to PATH"** option during installation.
 
-### 2. Install Dependencies
+### 1. Easiest Way (For Users)
+Simply download the latest `comacro_Setup.exe` from the **[Releases](https://github.com/ardakin/comacro/releases)** page and run it. It automatically installs everything needed.
+
+### 2. Install Dependencies (For Developers)
 Double-click `install_requirements.bat` in the project folder.
 Or in your terminal:
 ```bash
@@ -253,7 +256,10 @@ Python kütüphaneleri (`requirements.txt`):
 [python.org](https://www.python.org/downloads/) adresinden Python 3.8+ indir ve kur.  
 Kurulumda **"Add Python to PATH"** seçeneğini işaretle.
 
-### 2. Bağımlılıkları Kur
+### 1. En Kolay Yol (Kullanıcılar İçin)
+Doğrudan **[Releases](https://github.com/ardakin/comacro/releases)** sayfasından en güncel `comacro_Setup.exe` dosyasını indirip kurun. Gerekli her şeyi otomatik yükler.
+
+### 2. Bağımlılıkları Kur (Geliştiriciler İçin)
 Proje klasöründe `install_requirements.bat` dosyasını çift tıkla.  
 Ya da terminalde:
 ```bash
