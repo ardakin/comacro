@@ -1,6 +1,6 @@
-# 🎮 Forza Macro Studio
+# 🎮 comacro
 
-Forza Horizon için gamepad makro kaydedici ve oynatıcı.  
+Genel kullanım için gamepad makro kaydedici ve oynatıcı.  
 Fiziksel gamepad girişlerini zamanlama bilgisiyle kaydeder, JSON profil olarak saklar ve sanal Xbox 360 kontrolcüsü üzerinden sonsuz döngüde oynatır.
 
 ---
@@ -84,7 +84,7 @@ python app.py
 ## 🏗️ EXE Derleme
 
 `build.bat` dosyasını çift tıkla.  
-Başarılı olursa `dist\ForzaMacroStudio.exe` oluşur.
+Başarılı olursa `dist\comacro.exe` oluşur.
 
 > **Not**: İkon eklemek istiyorsan `assets\icon.ico` dosyasını yerleştir.  
 > build.bat otomatik olarak algılayıp kullanır.
@@ -96,7 +96,7 @@ Başarılı olursa `dist\ForzaMacroStudio.exe` oluşur.
 1. [Inno Setup 6](https://jrsoftware.org/isdl.php) kur.
 2. Önce `build.bat` ile EXE'yi oluştur.
 3. `build_installer.bat` dosyasını çift tıkla.
-4. Başarılı olursa `installer\ForzaMacroStudio_Setup.exe` oluşur.
+4. Başarılı olursa `installer\comacro_Setup.exe` oluşur.
 5. Bu setup dosyasını başka bilgisayarlara atabilirsin — otomatik olarak ViGEmBus kurulumunu da yapar.
 
 ---
@@ -106,7 +106,7 @@ Başarılı olursa `dist\ForzaMacroStudio.exe` oluşur.
 Adım adım:
 
 1. **Xbox gamepad'i bağla** (kablolu veya kablosuz).
-2. **Uygulamayı aç** (`python app.py` veya `ForzaMacroStudio.exe`).
+2. **Uygulamayı aç** (`python app.py` veya `comacro.exe`).
 3. **🔄 Refresh Gamepads** butonuna bas — gamepad algılansın.
 4. **Profil adı** gir (örn: `drift_macro`).
 5. **⏺ Start Recording** butonuna bas (veya F8).
@@ -168,7 +168,7 @@ RY_AXIS_INDEX = 3      # Sağ Analog Y (otomatik ters çevrilir)
 ## 📁 Proje Yapısı
 
 ```
-ForzaMacroStudio/
+comacro/
 ├── app.py                  # Ana uygulama
 ├── requirements.txt        # Python bağımlılıkları
 ├── install_requirements.bat # Bağımlılık kurulumu
@@ -185,4 +185,4 @@ ForzaMacroStudio/
 
 ---
 
-*Forza Macro Studio v1.0.0 — Yalnızca offline test amaçlıdır.*
+*comacro v1.0.0 — Yalnızca offline test amaçlıdır.*

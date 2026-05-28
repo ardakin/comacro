@@ -2,7 +2,7 @@
             🎮 FORZA MACRO STUDIO - HIZLI KURULUM REHBERİ 🎮
 =====================================================================
 
-Bu rehber, Forza Macro Studio uygulamasını bilgisayarınıza nasıl kurup
+Bu rehber, comacro uygulamasını bilgisayarınıza nasıl kurup
 çalıştıracağınızı adım adım açıklamaktadır.
 
 ---------------------------------------------------------------------
@@ -12,16 +12,16 @@ Bu rehber, Forza Macro Studio uygulamasını bilgisayarınıza nasıl kurup
 Eğer bilgisayarınızda Python yüklü değilse ve teknik detaylarla uğraşmak
 istemiyorsanız en kolay yol oluşturduğumuz hazır kurulum paketini kullanmaktır.
 
-1. "installer" klasörü altındaki "ForzaMacroStudio_Setup.exe" dosyasını çalıştırın.
+1. "installer" klasörü altındaki "comacro_Setup.exe" dosyasını çalıştırın.
 2. Kurulum adımlarını takip edin. Setup programı:
    - Uygulamayı bilgisayarınıza yükler.
    - Arka planda sanal gamepad sürücüsünü (ViGEmBus) otomatik kurar.
-   - Masaüstünüze "Forza Macro Studio Setup" ve "Forza Macro Studio" kısayollarını ekler.
-3. Masaüstündeki "Forza Macro Studio Setup" kısayolunu çift tıklayıp açın.
+   - Masaüstünüze "comacro Setup" ve "comacro" kısayollarını ekler.
+3. Masaüstündeki "comacro Setup" kısayolunu çift tıklayıp açın.
 4. Eğer bilgisayarınızda Python veya gerekli paketler eksikse arayüzde kırmızı (❌) olarak görünür.
 5. "⚡ Install Everything (One Click)" butonuna basarak tüm eksik bileşenleri
    (Python ve kütüphaneler dahil) tek tıkla otomatik olarak indirin ve kurun.
-6. Kurulum tamamlanınca (tüm simgeler yeşil ✅ olduğunda) "🚀 Launch Forza Macro Studio"
+6. Kurulum tamamlanınca (tüm simgeler yeşil ✅ olduğunda) "🚀 Launch comacro"
    butonuna basarak makro kaydediciyi başlatabilirsiniz.
 
 ---------------------------------------------------------------------
@@ -45,10 +45,10 @@ Eğer kaynak kodu düzenlemek veya doğrudan python üzerinden çalıştırmak i
 
 Kendi yaptığınız değişikliklerden sonra yeni EXE ve Setup oluşturmak için:
 
-1. "build_launcher.bat" dosyasını çalıştırın -> "dist/ForzaMacroStudioLauncher.exe" oluşur.
-2. "build.bat" dosyasını çalıştırın -> "dist/ForzaMacroStudio.exe" oluşur.
+1. "build_launcher.bat" dosyasını çalıştırın -> "dist/comacroLauncher.exe" oluşur.
+2. "build.bat" dosyasını çalıştırın -> "dist/comacro.exe" oluşur.
 3. Inno Setup 6 programını kurun (https://jrsoftware.org/isdl.php).
-4. "build_installer.bat" dosyasını çalıştırın -> "installer/ForzaMacroStudio_Setup.exe" oluşur.
+4. "build_installer.bat" dosyasını çalıştırın -> "installer/comacro_Setup.exe" oluşur.
 
 ---------------------------------------------------------------------
   ⚠️ ÖNEMLİ UYARI
