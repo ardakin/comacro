@@ -34,7 +34,7 @@ It records physical gamepad inputs with timing information, saves them as a JSON
 - **Live Input Display**: Shows real-time button and axis values on the GUI.
 - **Global Hotkeys**: Quick control with F8, F9, ESC keys.
 - **Modern Interface**: Stylish, dark-themed UI built with customtkinter.
-- **PlayStation Support**: Dynamically detects PS4/PS5 controllers and updates the layout labels.
+- **Dynamic Controller Layouts**: Fully supports Xbox, PlayStation (PS4/PS5), and generic gamepads. Dynamically adapts the on-screen button labels (e.g., Cross, Circle, X, Y) and layout based on the connected controller type.
 
 ---
 
@@ -229,7 +229,7 @@ Fiziksel gamepad girişlerini zamanlama bilgisiyle kaydeder, JSON profil olarak 
 - **Profil Yönetimi**: Makrolar JSON formatında `profiles/` klasörüne kaydedilir/yüklenir.
 - **Canlı Girdi Gösterimi**: Anlık buton ve eksen değerlerini GUI üzerinde gösterir.
 - **Küresel Kısayollar**: F8, F9, ESC tuşlarıyla hızlı kontrol.
-- **Modern Arayüz**: customtkinter ile koyu temalı, şık arayüz.
+- **Modern Arayüz**: customtkinter ile koyu temalı, şık arayüz.\n- **Dinamik Kontrolcü Arayüzü**: Xbox, PlayStation (PS4/PS5) ve genel gamepadleri tam destekler. Bağlanan kontrolcü tipini otomatik algılayıp ekrandaki tuş isimlerini (Örn: X/Y/A/B veya ✖/⭕/■/▲) gerçek zamanlı olarak dönüştürür.
 
 ---
 
