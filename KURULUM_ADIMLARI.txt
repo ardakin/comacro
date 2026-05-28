@@ -1,4 +1,66 @@
 =====================================================================
+            🎮 comacro - QUICK INSTALLATION GUIDE 🎮
+=====================================================================
+
+This guide explains step-by-step how to install and run the comacro 
+application on your computer.
+
+---------------------------------------------------------------------
+  A) THE EASIEST & FASTEST WAY: ONE-CLICK SETUP (For Users)
+---------------------------------------------------------------------
+
+If you don't have Python installed on your computer and don't want to 
+deal with technical details, the easiest way is to use our setup package.
+
+1. Run the "comacro_Setup.exe" file located in the "installer" folder.
+2. Follow the installation steps. The setup program will:
+   - Install the application on your computer.
+   - Automatically install the virtual gamepad driver (ViGEmBus) in the background.
+   - Add shortcuts to your desktop.
+3. Double-click the "comacro" shortcut on your desktop to open it.
+
+---------------------------------------------------------------------
+  B) DEVELOPER INSTALLATION (Running from Source Code)
+---------------------------------------------------------------------
+
+If you want to edit the source code or run it directly via python:
+
+1. Install Python 3.8 or a newer version (https://www.python.org/downloads/).
+   * Make sure to check the "Add Python to PATH" option during installation!
+2. Run the "install_requirements.bat" file in the main project folder.
+   * This will automatically install all required Python packages.
+3. Install the virtual driver by opening PowerShell with Administrator privileges 
+   and running "bootstrap.ps1":
+   powershell -ExecutionPolicy Bypass -File bootstrap.ps1
+4. Start the application:
+   python app.py
+
+---------------------------------------------------------------------
+  C) REBUILDING THE PROJECT (Creating EXE and Setup)
+---------------------------------------------------------------------
+
+To create a new EXE and Setup after making your own changes:
+
+1. Run "build.bat" -> "dist/comacro.exe" will be created.
+2. Install Inno Setup 6 (https://jrsoftware.org/isdl.php).
+3. Run "build_installer.bat" -> "installer/comacro_Setup.exe" will be created.
+
+---------------------------------------------------------------------
+  ⚠️ IMPORTANT WARNING
+---------------------------------------------------------------------
+This macro recorder should only be used for testing purposes in offline / 
+single-player modes. Using macros in online modes may violate game rules 
+and lead to your account being banned. The responsibility lies entirely 
+with the user.
+=====================================================================
+
+
+
+=====================================================================
+            🇹🇷 TÜRKÇE KURULUM ADIMLARI 🇹🇷
+=====================================================================
+
+=====================================================================
             🎮 FORZA MACRO STUDIO - HIZLI KURULUM REHBERİ 🎮
 =====================================================================
 
