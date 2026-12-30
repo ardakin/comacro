@@ -1,0 +1,14 @@
+[package]
+name = "comacro-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+comacro-core = { path = "../core" }
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+sdl3 = { version = "0.24", features = ["build-from-source-static"] }
+vigem-client = "0.1.4"
