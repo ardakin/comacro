@@ -36,3 +36,6 @@ Thumbs.db
 node_modules/
 target/
 src-tauri/gen/
+src-tauri/windows/ViGEmBus_Setup.exe
+dist-release/
+.superpowers/
