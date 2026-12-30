@@ -131,9 +131,9 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
             return;
         }
         if self.hide_target.take().is_some() {
-            self.hidden = false;
-            if let Err(e) = hider.restore() {
-                events.push(Event::Error(e));
+            match hider.restore() {
+                Ok(()) => self.hidden = false,
+                Err(e) => events.push(Event::Error(e)),
             }
         }
         if let Some(id) = &target {
@@ -143,6 +143,22 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
             }
         }
         self.hide_target = target;
+    }
+
+    /// Çıkışta, önceki deneme başarısız olduysa da gizlemeyi geri al.
+    fn restore_on_exit(&mut self, events: &mut Vec<Event>) {
+        let Some(hider) = &mut self.hider else { return };
+        let mut result = Ok(());
+        for _ in 0..3 {
+            result = hider.restore();
+            if result.is_ok() {
+                self.hidden = false;
+                return;
+            }
+        }
+        if let Err(e) = result {
+            events.push(Event::Error(e));
+        }
     }
 
     fn connect(&mut self, events: &mut Vec<Event>) -> bool {
@@ -232,6 +248,8 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
                 self.engine.stop();
                 self.correction = false;
                 self.disconnect();
+                self.hide_target = None;
+                self.restore_on_exit(&mut events);
             }
         }
         self.sync_hiding(&mut events);
@@ -398,6 +416,7 @@ mod tests {
         driver_missing: bool,
         now: u64,
         hide_log: Vec<String>,
+        restore_failures: u32,
         path: Option<String>,
     }
     type Shared = Arc<Mutex<World>>;
@@ -560,7 +579,12 @@ mod tests {
             Ok(())
         }
         fn restore(&mut self) -> Result<(), String> {
-            self.0.lock().unwrap().hide_log.push("restore".into());
+            let mut w = self.0.lock().unwrap();
+            w.hide_log.push("restore".into());
+            if w.restore_failures > 0 {
+                w.restore_failures -= 1;
+                return Err("zaman aşımı".into());
+            }
             Ok(())
         }
     }
@@ -599,6 +623,21 @@ mod tests {
         assert_eq!(log(&w), [r"hide HID\VID_1\2"]);
         r.handle(Cmd::Shutdown);
         assert_eq!(log(&w), ["restore"]);
+    }
+    #[test]
+    fn shutdown_retries_a_restore_that_failed_earlier() {
+        let (mut r, w) = setup();
+        r.set_hider(Box::new(Hide(w.clone())));
+        w.lock().unwrap().path = Some(r"\\?\hid#vid_1#2#{g}".into());
+        run(&mut r, &w, 2);
+        r.handle(Cmd::Correction { on: true });
+        log(&w);
+        w.lock().unwrap().restore_failures = 2;
+        r.handle(Cmd::Correction { on: false });
+        assert_eq!(log(&w), ["restore"]);
+        let ev = r.handle(Cmd::Shutdown);
+        assert_eq!(log(&w), ["restore", "restore"]);
+        assert!(!ev.iter().any(|e| matches!(e, Event::Error(_))));
     }
     #[test]
     fn pad_without_hid_path_is_not_hidden() {

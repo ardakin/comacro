@@ -64,6 +64,16 @@ struct Undo {
     cloak_off: bool,
 }
 
+/// Elektrik kesilirse yarım dosya kalmasın: yaz, diske indir, sonra adını değiştir.
+fn write_durably(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let temp = path.with_extension("tmp");
+    let mut file = fs::File::create(&temp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    fs::rename(temp, path)
+}
+
 pub struct HidHide<C> {
     cli: C,
     app: String,
@@ -98,22 +108,30 @@ impl<C: Cli> Hider for HidHide<C> {
         if let Some(dir) = self.state_file.parent() {
             fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        fs::write(&self.state_file, serde_json::to_string(&undo).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string())?;
+        let json = serde_json::to_string(&undo).map_err(|e| e.to_string())?;
+        write_durably(&self.state_file, &json).map_err(|e| e.to_string())?;
         self.cli.run(&["--dev-hide", id])?;
         self.cli.run(&["--cloak-on"])?;
         Ok(())
     }
 
     fn restore(&mut self) -> Result<(), String> {
-        let Ok(data) = fs::read_to_string(&self.state_file) else { return Ok(()) };
-        if let Ok(undo) = serde_json::from_str::<Undo>(&data) {
-            if undo.unhide {
-                self.cli.run(&["--dev-unhide", &undo.id])?;
-            }
-            if undo.cloak_off {
-                self.cli.run(&["--cloak-off"])?;
-            }
+        let data = match fs::read_to_string(&self.state_file) {
+            Ok(data) => data,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("HidHide: {e}")),
+        };
+        let Ok(undo) = serde_json::from_str::<Undo>(&data) else {
+            // Neyi gizlediğimiz bilinmiyor: tüm gizlemeyi kapat ki hiçbir kumanda kayıp kalmasın.
+            self.cli.run(&["--cloak-off"])?;
+            fs::remove_file(&self.state_file).map_err(|e| e.to_string())?;
+            return Err("HidHide: kayıt dosyası bozuktu, tüm gizleme kapatıldı".into());
+        };
+        if undo.unhide {
+            self.cli.run(&["--dev-unhide", &undo.id])?;
+        }
+        if undo.cloak_off {
+            self.cli.run(&["--cloak-off"])?;
         }
         fs::remove_file(&self.state_file).map_err(|e| e.to_string())
     }
@@ -180,6 +198,16 @@ mod tests {
         let start = std::time::Instant::now();
         assert!(exe.run(&["-n", "30", "127.0.0.1"]).unwrap_err().contains("yanıt vermedi"));
         assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_damaged_state_file_makes_every_pad_visible_and_says_so() {
+        let (mut h, fake, file) = setup("damaged");
+        fake.0.lock().unwrap().cloak = true;
+        fs::write(&file, "").unwrap();
+        assert!(h.restore().is_err());
+        assert!(!fake.0.lock().unwrap().cloak);
+        assert!(!file.exists());
     }
 
     #[test]
