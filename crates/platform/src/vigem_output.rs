@@ -15,6 +15,10 @@ fn failed(e: vigem_client::Error) -> OutputError {
 }
 
 impl VirtualPad for VigemPad {
+    fn available(&self) -> bool {
+        Client::connect().is_ok()
+    }
+
     fn connect(&mut self) -> Result<(), OutputError> {
         if self.target.is_some() {
             return Ok(());

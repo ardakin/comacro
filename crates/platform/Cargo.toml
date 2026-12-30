@@ -9,6 +9,10 @@ comacro-core = { path = "../core" }
 serde.workspace = true
 thiserror.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 sdl3 = { version = "0.24", features = ["build-from-source-static"] }
 vigem-client = "0.1.4"
+windows-sys = { version = "0.61", features = ["Win32_Media"] }

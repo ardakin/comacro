@@ -23,6 +23,8 @@ pub trait PadSource {
 }
 
 pub trait VirtualPad {
+    /// Sürücü erişilebilir mi (kumanda takmadan bakar).
+    fn available(&self) -> bool;
     fn connect(&mut self) -> Result<(), OutputError>;
     fn send(&mut self, state: &PadState) -> Result<(), OutputError>;
     fn disconnect(&mut self);
@@ -35,3 +37,4 @@ pub enum OutputError {
     #[error("sanal kumanda hatası: {0}")]
     Failed(String),
 }
+pub mod runner;
