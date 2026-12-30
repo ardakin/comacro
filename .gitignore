@@ -31,3 +31,8 @@ Thumbs.db
 
 # Any driver files if you don't want them tracked (optional, but probably good to track it or leave it)
 # ViGEmBus_1.22.0_x64_x86_arm64.exe (Uncomment if you want to ignore the driver from repo)
+
+# v2
+node_modules/
+target/
+src-tauri/gen/
