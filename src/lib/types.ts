@@ -101,9 +101,11 @@ export interface Loaded {
   importedV1: boolean;
 }
 
+export type Theme = "dark" | "midnight" | "light";
+
 export interface Settings {
   lang: "tr" | "en";
-  theme: "dark" | "light";
+  theme: Theme;
   kindOverride: PadKind | null;
   hotkeys: { record: string; play: string; stop: string };
   cal: Record<string, PadCal>;

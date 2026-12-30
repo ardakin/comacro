@@ -1,13 +1,33 @@
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import * as api from "./api";
 import { t, type Key } from "./i18n";
+import { pushFrame } from "./history";
 import { nextName } from "./names";
 import { NEUTRAL } from "./types";
 import type {
-  Calibrated, Macro, PadCal, PadKind, ProfileEntry, Repeat, RunnerEvent, Settings, Snapshot, StickCal,
+  Calibrated, Frame, Macro, PadCal, PadKind, ProfileEntry, Repeat, RunnerEvent, Settings, Snapshot, StickCal,
 } from "./types";
 
 const CALIBRATE_SECONDS = 3;
+/** Kayıt sırasında girdi geçmişinde görünen süre. */
+export const LIVE_WINDOW_MS = 8000;
+
+class Live {
+  /** Kaydın son LIVE_WINDOW_MS'lik kısmı; yalnız ekranda gösterilir. */
+  frames = $state.raw<Frame[]>([]);
+}
+export const live = new Live();
+
+function captureLive(next: Snapshot) {
+  if (next.mode !== "recording") return;
+  const frames = app.snapshot.mode === "recording" ? [...live.frames] : [];
+  const before = frames.length;
+  pushFrame(frames, next.recordMs, next.out);
+  // Pencereden taşanları at; sol kenardaki basılı durum için bir önceki kalır.
+  const from = next.recordMs - LIVE_WINDOW_MS;
+  while (frames.length > 1 && frames[1]!.t_ms <= from) frames.shift();
+  if (frames.length !== before || app.snapshot.mode !== "recording") live.frames = frames;
+}
 
 export const defaultStick = (): StickCal => ({ center_x: 0, center_y: 0, inner: 0.08, outer: 1 });
 const defaultCal = (): PadCal => ({ left: defaultStick(), right: defaultStick() });
@@ -216,6 +236,7 @@ async function onCalibrated(result: Calibrated) {
 function onRunner(event: RunnerEvent) {
   if (event.type === "state") {
     const before = pad()?.name;
+    captureLive(event.data);
     app.snapshot = event.data;
     const after = pad()?.name;
     // Kalibrasyon kumandaya aittir; kumanda değişince motora yenisi gider.

@@ -2,6 +2,7 @@
   import type { PadKind, PadState } from "../types";
   import { PART_IDS, type PartId } from "./ids";
   import { partView } from "./view";
+  import { inputInfo, PART_INPUT } from "../history";
   import xbox from "./xbox.svg?raw";
   import ps4 from "./ps4.svg?raw";
   import ps5 from "./ps5.svg?raw";
@@ -38,6 +39,7 @@
   $effect(() => {
     const travel = TRAVEL[kind];
     for (const [id, el] of parts) {
+      el.style.setProperty("--c", inputInfo(PART_INPUT[id]!, kind).color);
       const v = partView(state, id);
       el.style.setProperty("--level", `${Math.round(v.level * 100)}%`);
       el.classList.toggle("active", v.level > 0.5);
@@ -70,6 +72,10 @@
   .pad :global([stroke]) {
     stroke: var(--pad-line);
   }
+  /* Çizimlerdeki sınıfsız sabit renkler de temaya uysun. */
+  .pad :global([fill="#e7e9ee"]) {
+    fill: var(--pad-line);
+  }
   .pad :global(.ink) {
     fill: var(--pad-line);
   }
@@ -77,13 +83,13 @@
     fill: var(--pad-fill);
   }
   .pad :global(.part .area) {
-    fill: color-mix(in srgb, var(--accent) var(--level, 0%), var(--pad-fill));
+    fill: color-mix(in srgb, var(--c, var(--accent)) var(--level, 0%), var(--pad-fill));
   }
   .pad :global(.overlay .area) {
-    fill: color-mix(in srgb, var(--accent) var(--level, 0%), transparent);
+    fill: color-mix(in srgb, var(--c, var(--accent)) var(--level, 0%), transparent);
   }
   .pad :global(.part > .ink:only-child) {
-    fill: color-mix(in srgb, var(--accent) var(--level, 0%), var(--pad-line));
+    fill: color-mix(in srgb, var(--c, var(--accent)) var(--level, 0%), var(--pad-line));
   }
   .pad :global(.active .glyph) {
     fill: var(--on-accent);
