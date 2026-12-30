@@ -30,6 +30,13 @@ pub trait VirtualPad {
     fn disconnect(&mut self);
 }
 
+pub trait Hider {
+    /// Aygıtı gizler; kendi uygulamamız görmeye devam eder.
+    fn hide(&mut self, instance_id: &str) -> Result<(), String>;
+    /// `hide` ile değişenleri geri alır. Geri alınacak bir şey yoksa sorun değil.
+    fn restore(&mut self) -> Result<(), String>;
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum OutputError {
     #[error("ViGEmBus sürücüsü bulunamadı")]
@@ -38,3 +45,4 @@ pub enum OutputError {
     Failed(String),
 }
 pub mod runner;
+pub mod hidhide;

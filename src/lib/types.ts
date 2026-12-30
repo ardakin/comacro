@@ -30,6 +30,8 @@ export interface Snapshot {
   out: PadState;
   driverOk: boolean;
   recordMs: number;
+  hideAvailable: boolean;
+  hidden: boolean;
 }
 
 export interface Frame {

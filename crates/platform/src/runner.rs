@@ -1,7 +1,8 @@
 //! Motoru, fiziksel girdiyi ve sanal kumandayı birbirine bağlar.
 
+use crate::hidhide::instance_id;
 use crate::own_pad::OwnPadFilter;
-use crate::{PadInfo, PadSource, VirtualPad};
+use crate::{Hider, PadInfo, PadSource, VirtualPad};
 use comacro_core::drift::{measure, DriftReport, PadCal};
 use comacro_core::engine::{Engine, Mode};
 use comacro_core::input::PadState;
@@ -41,6 +42,10 @@ pub struct Snapshot {
     pub out: PadState,
     pub driver_ok: bool,
     pub record_ms: u32,
+    /// HidHide kurulu mu.
+    pub hide_available: bool,
+    /// Seçili kumanda şu an diğer uygulamalardan gizli mi.
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,6 +82,10 @@ pub struct Runner<S, V> {
     record_started: u64,
     last_snapshot: Option<u64>,
     calibration: Option<Calibration>,
+    hider: Option<Box<dyn Hider>>,
+    /// Gizlenmeye çalışılan aygıt; başarısız denemeyi her adımda yinelememek için.
+    hide_target: Option<String>,
+    hidden: bool,
 }
 
 impl<S: PadSource, V: VirtualPad> Runner<S, V> {
@@ -100,7 +109,40 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
             record_started: 0,
             last_snapshot: None,
             calibration: None,
+            hider: None,
+            hide_target: None,
+            hidden: false,
         }
+    }
+
+    pub fn set_hider(&mut self, hider: Box<dyn Hider>) {
+        self.hider = Some(hider);
+    }
+
+    /// Düzeltme açıkken seçili kumanda gizli, değilken görünür olmalı.
+    fn sync_hiding(&mut self, events: &mut Vec<Event>) {
+        let Some(hider) = &mut self.hider else { return };
+        let target = self
+            .correction
+            .then(|| self.pads.iter().find(|p| Some(p.id) == self.selected))
+            .flatten()
+            .and_then(|p| instance_id(p.path.as_deref()?));
+        if target == self.hide_target {
+            return;
+        }
+        if self.hide_target.take().is_some() {
+            self.hidden = false;
+            if let Err(e) = hider.restore() {
+                events.push(Event::Error(e));
+            }
+        }
+        if let Some(id) = &target {
+            match hider.hide(id) {
+                Ok(()) => self.hidden = true,
+                Err(e) => events.push(Event::Error(e)),
+            }
+        }
+        self.hide_target = target;
     }
 
     fn connect(&mut self, events: &mut Vec<Event>) -> bool {
@@ -192,6 +234,7 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
                 self.disconnect();
             }
         }
+        self.sync_hiding(&mut events);
         events
     }
 
@@ -245,6 +288,7 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
                 self.disconnect();
             }
         }
+        self.sync_hiding(&mut events);
         // Sanal kumanda yalnızca gerektiği sürece takılı kalır.
         let needed = self.correction || self.engine.mode() == Mode::Playing;
         if !needed {
@@ -268,6 +312,8 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
             raw: self.raw,
             out: self.out,
             driver_ok: self.driver_ok,
+            hide_available: self.hider.is_some(),
+            hidden: self.hidden,
             record_ms: if recording { now.saturating_sub(self.record_started) as u32 } else { 0 },
         }
     }
@@ -277,6 +323,7 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
 /// aygıtlar `make` ile o iş parçacığında oluşturulur.
 pub fn spawn<S, V>(
     make: impl FnOnce() -> Result<(S, V), String> + Send + 'static,
+    hider: Option<Box<dyn Hider + Send>>,
     commands: Receiver<Cmd>,
     events: Sender<Event>,
 ) -> std::thread::JoinHandle<()>
@@ -299,6 +346,9 @@ where
         }
         let start = Instant::now();
         let mut runner = Runner::new(source, pad, Box::new(move || start.elapsed().as_millis() as u64));
+        if let Some(hider) = hider {
+            runner.set_hider(hider);
+        }
         'run: loop {
             let mut out = Vec::new();
             loop {
@@ -347,6 +397,8 @@ mod tests {
         connected: bool,
         driver_missing: bool,
         now: u64,
+        hide_log: Vec<String>,
+        path: Option<String>,
     }
     type Shared = Arc<Mutex<World>>;
     struct Source(Shared);
@@ -355,7 +407,7 @@ mod tests {
     impl PadSource for Source {
         fn poll(&mut self) -> Vec<PadInfo> {
             let w = self.0.lock().unwrap();
-            w.pads.iter().map(|&id| PadInfo { id, name: format!("pad{id}"), kind: PadKind::Xbox, path: None }).collect()
+            w.pads.iter().map(|&id| PadInfo { id, name: format!("pad{id}"), kind: PadKind::Xbox, path: w.path.clone() }).collect()
         }
         fn read(&mut self, id: u32) -> Option<PadState> {
             let w = self.0.lock().unwrap();
@@ -500,6 +552,65 @@ mod tests {
         ] {
             serde_json::from_str::<Cmd>(json).unwrap_or_else(|e| panic!("{json}: {e}"));
         }
+    }
+    struct Hide(Shared);
+    impl crate::Hider for Hide {
+        fn hide(&mut self, id: &str) -> Result<(), String> {
+            self.0.lock().unwrap().hide_log.push(format!("hide {id}"));
+            Ok(())
+        }
+        fn restore(&mut self) -> Result<(), String> {
+            self.0.lock().unwrap().hide_log.push("restore".into());
+            Ok(())
+        }
+    }
+    fn log(w: &Shared) -> Vec<String> {
+        std::mem::take(&mut w.lock().unwrap().hide_log)
+    }
+
+    #[test]
+    fn correction_hides_the_selected_pad_and_restores_it() {
+        let (mut r, w) = setup();
+        r.set_hider(Box::new(Hide(w.clone())));
+        w.lock().unwrap().path = Some(r"\\?\hid#vid_1#2#{g}".into());
+        run(&mut r, &w, 2);
+        r.handle(Cmd::Correction { on: true });
+        let ev = run(&mut r, &w, 40);
+        assert_eq!(log(&w), [r"hide HID\VID_1\2"]);
+        assert!(last_snapshot(&ev).hidden);
+        r.handle(Cmd::Correction { on: false });
+        let ev = run(&mut r, &w, 40);
+        assert_eq!(log(&w), ["restore"]);
+        assert!(!last_snapshot(&ev).hidden);
+    }
+    #[test]
+    fn shutdown_and_unplug_restore_the_pad() {
+        let (mut r, w) = setup();
+        r.set_hider(Box::new(Hide(w.clone())));
+        w.lock().unwrap().path = Some(r"\\?\hid#vid_1#2#{g}".into());
+        run(&mut r, &w, 2);
+        r.handle(Cmd::Correction { on: true });
+        log(&w);
+        w.lock().unwrap().pads.retain(|&id| id == 99);
+        run(&mut r, &w, 2);
+        assert_eq!(log(&w), ["restore"]);
+        w.lock().unwrap().pads.push(1);
+        run(&mut r, &w, 2);
+        assert_eq!(log(&w), [r"hide HID\VID_1\2"]);
+        r.handle(Cmd::Shutdown);
+        assert_eq!(log(&w), ["restore"]);
+    }
+    #[test]
+    fn pad_without_hid_path_is_not_hidden() {
+        let (mut r, w) = setup();
+        r.set_hider(Box::new(Hide(w.clone())));
+        w.lock().unwrap().path = Some("XInput#0".into());
+        run(&mut r, &w, 2);
+        r.handle(Cmd::Correction { on: true });
+        let ev = run(&mut r, &w, 40);
+        assert!(log(&w).is_empty());
+        let s = last_snapshot(&ev);
+        assert!(s.correction && s.hide_available && !s.hidden);
     }
     #[test]
     fn calibration_measures_resting_drift() {

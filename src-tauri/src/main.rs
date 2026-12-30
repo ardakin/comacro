@@ -6,7 +6,9 @@ mod store;
 
 use commands::AppState;
 use comacro_core::engine::Mode;
+use comacro_platform::hidhide::HidHide;
 use comacro_platform::runner::{self, Cmd, Event};
+use comacro_platform::Hider;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Mutex;
@@ -46,7 +48,11 @@ fn forward(app: AppHandle, events: Receiver<Event>) {
 fn main() {
     let (command_tx, command_rx) = channel();
     let (event_tx, event_rx) = channel();
-    let worker: Mutex<Option<JoinHandle<()>>> = Mutex::new(Some(runner::spawn(devices, command_rx, event_tx)));
+    let mut hider = HidHide::detect(data_dir().join("hidden.json"));
+    // Önceki çalışma çöktüyse gizli kalan kumandayı geri getir.
+    let recover_error = hider.as_mut().and_then(|h| h.restore().err());
+    let hider = hider.map(|h| Box::new(h) as Box<dyn Hider + Send>);
+    let worker: Mutex<Option<JoinHandle<()>>> = Mutex::new(Some(runner::spawn(devices, hider, command_rx, event_tx)));
     let shutdown = command_tx.clone();
 
     tauri::Builder::default()
@@ -55,7 +61,7 @@ fn main() {
         .manage(AppState {
             commands: command_tx,
             store: store::Store::new(data_dir()),
-            startup_errors: Mutex::new(Vec::new()),
+            startup_errors: Mutex::new(recover_error.into_iter().collect()),
         })
         .manage(hotkeys::Registered::default())
         .invoke_handler(tauri::generate_handler![
