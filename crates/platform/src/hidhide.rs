@@ -4,6 +4,7 @@ use crate::Hider;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 /// `\\?\HID#a#b#{guid}` biçimindeki yolu `HID\A\B` aygıt kimliğine çevirir.
 pub fn instance_id(device_path: &str) -> Option<String> {
@@ -17,19 +18,35 @@ pub trait Cli {
     fn run(&self, args: &[&str]) -> Result<String, String>;
 }
 
-pub struct Exe(PathBuf);
+pub struct Exe {
+    path: PathBuf,
+    /// CLI takılırsa girdi döngüsü de takılır; bu süre sonunda öldürülür.
+    timeout: Duration,
+}
 
 impl Cli for Exe {
     fn run(&self, args: &[&str]) -> Result<String, String> {
-        let mut command = std::process::Command::new(&self.0);
-        command.args(args);
+        let mut command = std::process::Command::new(&self.path);
+        command.args(args).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             command.creation_flags(CREATE_NO_WINDOW);
         }
-        let out = command.output().map_err(|e| format!("HidHide: {e}"))?;
+        let failed = |e: std::io::Error| format!("HidHide: {e}");
+        let mut child = command.spawn().map_err(failed)?;
+        let deadline = Instant::now() + self.timeout;
+        // Çıktı birkaç satır; boru dolup süreci bekletmez.
+        while child.try_wait().map_err(failed)?.is_none() {
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("HidHide {}: yanıt vermedi", args[0]));
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let out = child.wait_with_output().map_err(failed)?;
         if out.status.success() {
             Ok(String::from_utf8_lossy(&out.stdout).into_owned())
         } else {
@@ -59,7 +76,7 @@ impl HidHide<Exe> {
         let exe = PathBuf::from(std::env::var_os("ProgramFiles")?)
             .join(r"Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe");
         let app = std::env::current_exe().ok()?.to_str()?.to_owned();
-        exe.is_file().then(|| Self::new(Exe(exe), app, state_file))
+        exe.is_file().then(|| Self::new(Exe { path: exe, timeout: Duration::from_secs(5) }, app, state_file))
     }
 }
 
@@ -154,6 +171,15 @@ mod tests {
         let _ = fs::remove_file(&file);
         let fake = Fake::default();
         (HidHide::new(fake.clone(), "C:/comacro.exe".into(), file.clone()), fake, file)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_hung_cli_is_killed_after_the_timeout() {
+        let exe = Exe { path: "ping".into(), timeout: Duration::from_millis(300) };
+        let start = std::time::Instant::now();
+        assert!(exe.run(&["-n", "30", "127.0.0.1"]).unwrap_err().contains("yanıt vermedi"));
+        assert!(start.elapsed() < Duration::from_secs(5));
     }
 
     #[test]
