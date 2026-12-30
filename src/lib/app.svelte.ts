@@ -35,7 +35,7 @@ const defaultCal = (): PadCal => ({ left: defaultStick(), right: defaultStick() 
 export const app = $state({
   snapshot: {
     pads: [], selected: null, mode: "idle", correction: false,
-    raw: NEUTRAL, out: NEUTRAL, driverOk: true, recordMs: 0,
+    raw: NEUTRAL, out: NEUTRAL, driverOk: true, recordMs: 0, hideAvailable: false, hidden: false,
   } as Snapshot,
   settings: {
     lang: "tr", theme: "dark", kindOverride: null,

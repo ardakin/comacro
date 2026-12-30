@@ -45,7 +45,15 @@
   <strong>{tr("correction")}</strong>
 </label>
 <p class="muted">{tr("correctionHint")}</p>
-<p class="warning">{tr("doubleInput")}</p>
+{#if app.snapshot.hidden}
+  <p class="ok">{tr("padHidden")}</p>
+{:else if !app.snapshot.hideAvailable}
+  <p class="warning">{tr("doubleInput")} {tr("hidhideGet")}</p>
+{:else if app.snapshot.correction}
+  <p class="warning">{tr("notHidden")} {tr("doubleInput")}</p>
+{:else}
+  <p class="muted">{tr("willHide")}</p>
+{/if}
 <p class="muted">{tr("rawDot")}</p>
 
       </div>
@@ -128,6 +136,10 @@
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+  .ok {
+    color: var(--ok);
+    font-size: 13px;
   }
   .warning {
     color: var(--warn);

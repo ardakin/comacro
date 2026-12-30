@@ -74,6 +74,10 @@ const tr = {
   historyEmpty: "Kayda başlayınca tuşlar burada akar.",
   appearance: "Genel",
   edit: "Düzenle",
+  padHidden: "Fiziksel kumanda oyunlardan gizlendi.",
+  willHide: "Düzeltme açılınca fiziksel kumanda HidHide ile gizlenir.",
+  notHidden: "Bu kumanda gizlenemedi.",
+  hidhideGet: "Önlemek için HidHide kur: github.com/nefarius/HidHide/releases",
   close: "Kapat",
   offline: "Yalnızca tek oyunculu / çevrimdışı kullanım için.",
 };
@@ -157,6 +161,10 @@ const en: Record<Key, string> = {
   historyEmpty: "Inputs appear here while you record.",
   appearance: "General",
   edit: "Edit",
+  padHidden: "The physical controller is hidden from games.",
+  willHide: "Turning correction on hides the physical controller with HidHide.",
+  notHidden: "This controller could not be hidden.",
+  hidhideGet: "Install HidHide to prevent it: github.com/nefarius/HidHide/releases",
   close: "Close",
   offline: "For single-player / offline use only.",
 };
