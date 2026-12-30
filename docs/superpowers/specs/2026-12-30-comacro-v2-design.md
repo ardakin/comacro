@@ -74,7 +74,7 @@ SDL3 girdi → drift filtresi → (kayıt | canlı aktarım | oynatma) → sanal
 └──────────┴─────────────────────────────────┴──────────────┘
 ```
 - Kumanda tipi SDL3'ten alınır, elle değiştirilebilir.
-- SVG'ler özgün çizilir, marka logosu yoktur. Her tuş ve eksen ayrı `id` taşır.
+- SVG'ler gerçek kumanda çizimleridir (MIT, kaynaklar `THIRD_PARTY.md`), marka logoları kalır; genel kumanda logosuzdur. Her tuş ve eksen ayrı `id` taşır.
 - Koyu tema varsayılan, açık tema var. TR ve EN.
 
 ## Profiller ve ayarlar
