@@ -54,3 +54,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ```
+
+## Geist (yazı tipi)
+
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) — SIL Open Font License 1.1.
+`@fontsource-variable/geist` paketi ile uygulamaya gömülüdür.

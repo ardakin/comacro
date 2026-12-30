@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { app, tr, cal, calibrate, defaultStick, guard, pad, setCal } from "../app.svelte";
+  import { app, tr, cal, calibrate, defaultStick, guard, pad, padKind, setCal } from "../app.svelte";
+  import Pad from "../pads/Pad.svelte";
   import { send } from "../api";
 
   const sides = [
@@ -24,6 +25,12 @@
   }
 </script>
 
+<div class="drift">
+  <h1>{tr("tabDrift")}</h1>
+  <div class="columns">
+    <div class="left">
+      <div class="art"><Pad kind={padKind()} state={app.snapshot.out} raw={app.snapshot.raw} /></div>
+      <div class="card info">
 <label class="toggle">
   <input
     type="checkbox"
@@ -41,16 +48,19 @@
 <p class="warning">{tr("doubleInput")}</p>
 <p class="muted">{tr("rawDot")}</p>
 
+      </div>
+    </div>
+    <div class="right">
 {#each sides as side (side.key)}
   {const stick = $derived(cal()[side.key])}
-  <section>
+  <section class="card">
     <h2>{tr(side.label)}</h2>
     <div class="values">
       <span>{axis(app.snapshot.raw[side.x])} , {axis(app.snapshot.raw[side.y])}</span>
       <span>→</span>
       <span class="out">{axis(app.snapshot.out[side.x])} , {axis(app.snapshot.out[side.y])}</span>
     </div>
-    <button disabled={!pad() || app.calibration !== null || app.snapshot.mode === "playing"} onclick={() => calibrate(side.stick)}>
+    <button class="btn small" disabled={!pad() || app.calibration !== null || app.snapshot.mode === "playing"} onclick={() => calibrate(side.stick)}>
       {app.calibration?.stick === side.stick ? tr("hands", { s: app.calibration.left }) : tr("measure")}
     </button>
     {#if app.report?.stick === side.stick}
@@ -75,27 +85,53 @@
       <input type="range" min="0.6" max="1" step="0.005" disabled={!pad()} value={stick.outer}
         onchange={(e) => change(side.key, "outer", Number(e.currentTarget.value))} />
     </label>
-    <button disabled={!pad()} onclick={() => reset(side.key)}>{tr("reset")}</button>
+    <button class="btn small" disabled={!pad()} onclick={() => reset(side.key)}>{tr("reset")}</button>
   </section>
 {/each}
 
+    </div>
+  </div>
+</div>
+
 <style>
-  section {
+  .drift {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+    align-items: start;
+  }
+  .left,
+  .right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .art {
+    height: 360px;
+  }
+  .info {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    border-top: 1px solid var(--border);
-    padding-top: 10px;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .toggle {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
   .warning {
     color: var(--warn);
-    font-size: 12px;
-    margin: 0;
+    font-size: 13px;
   }
   .values {
     display: flex;

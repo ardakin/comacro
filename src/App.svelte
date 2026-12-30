@@ -1,26 +1,20 @@
 <script lang="ts">
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
-  import { app, start, tr, updateSettings, guard } from "./lib/app.svelte";
-  import { send } from "./lib/api";
-  import Pad from "./lib/pads/Pad.svelte";
-  import Profiles from "./lib/panels/Profiles.svelte";
-  import Transport from "./lib/panels/Transport.svelte";
-  import Timeline from "./lib/panels/Timeline.svelte";
+  import { app, start, tr, guard } from "./lib/app.svelte";
+  import Icon from "./lib/Icon.svelte";
+  import logo from "./lib/logo.svg";
+  import Sidebar from "./lib/panels/Sidebar.svelte";
+  import Studio from "./lib/panels/Studio.svelte";
   import Drift from "./lib/panels/Drift.svelte";
   import Settings from "./lib/panels/Settings.svelte";
-  import DriverNotice from "./lib/panels/DriverNotice.svelte";
-  import { padKind } from "./lib/app.svelte";
-  import type { PadKind } from "./lib/types";
 
-  const tabs = ["tabMacro", "tabDrift", "tabSettings"] as const;
-  let tab = $state<(typeof tabs)[number]>("tabMacro");
-
-  const modeKey = {
-    idle: "modeIdle",
-    correction: "modeCorrection",
-    recording: "modeRecording",
-    playing: "modePlaying",
-  } as const;
+  const pages = [
+    ["studio", "studio"],
+    ["drift", "tabDrift"],
+    ["settings", "tabSettings"],
+  ] as const;
+  let page = $state<(typeof pages)[number][0]>("studio");
 
   onMount(start);
 
@@ -30,192 +24,140 @@
   });
 </script>
 
-<div class="layout">
-  <Profiles />
-
-  <main class="stage">
-    <header>
-      <div class="device">
-        <span class={["dot", { on: app.snapshot.pads.length > 0 }]}></span>
-        {#if app.snapshot.pads.length}
-          <select
-            value={app.snapshot.selected}
-            onchange={(e) => guard(() => send({ type: "select", id: Number(e.currentTarget.value) }))}
-          >
-            {#each app.snapshot.pads as p (p.id)}
-              <option value={p.id}>{p.name}</option>
-            {/each}
-          </select>
-        {:else}
-          <span class="muted">{tr("noPad")}</span>
-        {/if}
-      </div>
-      <label class="look">
-        <span class="muted">{tr("look")}</span>
-        <select
-          value={app.settings.kindOverride ?? ""}
-          onchange={(e) => updateSettings({ kindOverride: (e.currentTarget.value || null) as PadKind | null })}
-        >
-          <option value="">{tr("auto")}</option>
-          <option value="xbox">Xbox</option>
-          <option value="ps5">PS5</option>
-          <option value="ps4">PS4</option>
-          <option value="generic">{tr("generic")}</option>
-        </select>
-      </label>
-      <span class="mode {app.snapshot.mode}">{tr(modeKey[app.snapshot.mode])}</span>
-    </header>
-
-    <DriverNotice />
-
-    <div class="art">
-      <Pad kind={padKind()} state={app.snapshot.out} raw={tab === "tabDrift" ? app.snapshot.raw : undefined} />
-    </div>
-
-    <Transport />
-    <Timeline />
-  </main>
-
-  <aside class="panel side">
-    <nav>
-      {#each tabs as name (name)}
-        <button class={{ selected: tab === name }} onclick={() => (tab = name)}>{tr(name)}</button>
+<div class="window">
+  <div class="brand" data-tauri-drag-region>
+    <img src={logo} alt="" />
+    <span>comacro</span>
+  </div>
+  <header data-tauri-drag-region>
+    <nav data-tauri-drag-region>
+      {#each pages as [id, label] (id)}
+        <button class={{ on: page === id }} onclick={() => (page = id)}>{tr(label)}</button>
       {/each}
     </nav>
-    {#if tab === "tabMacro"}
-      <p class="muted">{tr("offline")}</p>
-      <dl>
-        <dt>{app.settings.hotkeys.record}</dt>
-        <dd>{tr("record")}</dd>
-        <dt>{app.settings.hotkeys.play}</dt>
-        <dd>{tr("play")}</dd>
-        <dt>{app.settings.hotkeys.stop}</dt>
-        <dd>{tr("hotkeyStop")}</dd>
-      </dl>
-    {:else if tab === "tabDrift"}
+    <div class="controls">
+      <button aria-label={tr("minimize")} onclick={() => guard(() => getCurrentWindow().minimize())}>
+        <Icon name="minimize" />
+      </button>
+      <button aria-label={tr("maximize")} onclick={() => guard(() => getCurrentWindow().toggleMaximize())}>
+        <Icon name="maximize" />
+      </button>
+      <button class="quit" aria-label={tr("close")} onclick={() => guard(() => getCurrentWindow().close())}>
+        <Icon name="close" />
+      </button>
+    </div>
+  </header>
+  <Sidebar onPick={() => (page = "studio")} />
+  <main>
+    {#if page === "studio"}
+      <Studio />
+    {:else if page === "drift"}
       <Drift />
     {:else}
       <Settings />
     {/if}
-  </aside>
+  </main>
 </div>
 
 <div class="toasts" aria-live="polite">
   {#each app.notices as notice (notice)}
     <div class="toast">
       <span>{notice}</span>
-      <button aria-label={tr("close")} onclick={() => (app.notices = app.notices.filter((n) => n !== notice))}>✕</button>
+      <button aria-label={tr("close")} onclick={() => (app.notices = app.notices.filter((n) => n !== notice))}>
+        <Icon name="close" size={14} />
+      </button>
     </div>
   {/each}
 </div>
 
 <style>
-  .layout {
+  .window {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) 260px;
-    gap: 12px;
+    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr);
     height: 100vh;
-    padding: 12px;
   }
-  .stage {
+  .brand {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 22px 0;
+    background: var(--side);
+    border-right: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.035em;
+  }
+  .brand > * {
+    pointer-events: none;
+  }
+  img {
+    width: 28px;
+    height: 28px;
   }
   header {
     display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .device {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1;
-    min-width: 0;
-  }
-  .device select {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .look {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--muted);
-    flex: none;
-  }
-  .dot.on {
-    background: #34d399;
-  }
-  .mode {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--control);
-    white-space: nowrap;
-  }
-  .mode.recording {
-    background: var(--danger);
-    color: #fff;
-  }
-  .mode.playing,
-  .mode.correction {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .art {
-    flex: 1;
-    min-height: 0;
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
+    justify-content: space-between;
+    padding-left: 32px;
   }
   nav {
     display: flex;
-    gap: 4px;
+    flex: 1;
+    gap: 26px;
   }
   nav button {
-    flex: 1;
-    padding-inline: 4px;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 10px;
-    margin: 0;
-  }
-  dt {
-    font-weight: 600;
-  }
-  dd {
-    margin: 0;
     color: var(--muted);
+    font-weight: 500;
+    border-block: 1.5px solid transparent;
+  }
+  nav button:hover {
+    color: var(--text);
+  }
+  nav button.on {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+  .controls {
+    display: flex;
+    align-self: flex-start;
+  }
+  .controls button {
+    width: 46px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+  .controls button:hover {
+    background: var(--raise);
+    color: var(--text);
+  }
+  .controls .quit:hover {
+    background: #c42b1c;
+    color: #fff;
+  }
+  main {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 22px 32px 24px;
   }
   .toasts {
     position: fixed;
-    right: 12px;
-    bottom: 12px;
+    right: 16px;
+    bottom: 16px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    max-width: 360px;
+    gap: 8px;
+    max-width: 380px;
   }
   .toast {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: start;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--panel);
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--raise);
     border: 1px solid var(--warn);
   }
 </style>
