@@ -25,7 +25,11 @@ impl StickCal {
         if r <= self.inner || r == 0.0 {
             return (0, 0);
         }
-        let span = self.outer - self.inner;
+        // Kayık merkezden kenara mesafe yöne göre değişir; tam itiş yine tam çıkmalı.
+        let along = (self.center_x * vx + self.center_y * vy) / r;
+        let rest = self.center_x.hypot(self.center_y);
+        let edge = (along * along + (1.0 - rest * rest).max(0.0)).sqrt() - along;
+        let span = self.outer * edge - self.inner;
         let scaled = if span > 0.0 { ((r - self.inner) / span).min(1.0) } else { 1.0 };
         let k = scaled / r * FULL;
         ((vx * k).round() as i16, (vy * k).round() as i16)
@@ -101,6 +105,14 @@ mod tests {
     fn center_offset_removed() {
         let cal = StickCal { center_x: 0.1, ..Default::default() };
         assert_eq!(cal.apply(3277, 0), (0, 0));
+    }
+    #[test]
+    fn a_drifting_stick_still_reaches_full_range() {
+        for center_x in [0.1, -0.3] {
+            let cal = StickCal { center_x, ..Default::default() };
+            assert_eq!(cal.apply(32767, 0), (32767, 0));
+            assert_eq!(cal.apply(-32767, 0), (-32767, 0));
+        }
     }
     #[test]
     fn outer_below_inner_does_not_panic() {

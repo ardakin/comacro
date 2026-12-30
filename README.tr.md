@@ -2,7 +2,7 @@
 
 Stick drift düzeltmeli gamepad makro kaydedici ve oynatıcı. [English](README.md)
 
-![comacro](docs/images/studio.jpg)
+![comacro](docs/images/studio.png)
 
 > **Yalnızca çevrimdışı / tek oyunculu kullanım.** Makro ve sanal kumanda, online oyunların kurallarını ihlal edip hesabını yasaklatabilir. Sorumluluk kullanıcıdadır.
 
@@ -18,6 +18,10 @@ Stick drift düzeltmeli gamepad makro kaydedici ve oynatıcı. [English](README.
 **SmartScreen:** dosyalar imzasız olduğu için Windows uyarabilir. "Ek bilgi" ve ardından "Yine de çalıştır".
 
 **WebView2:** gerekli. Windows 11'de hazır gelir; yoksa kurulum indirir.
+
+## Kumanda oyunda görünmüyor mu?
+
+Çökme sonrası kumanda gizli kaldıysa comacro'yu bir kez aç. Ya da "HidHide Configuration Client" uygulamasında "Enable device hiding" seçeneğini kapat.
 
 ## Özellikler
 

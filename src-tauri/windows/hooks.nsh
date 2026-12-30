@@ -5,6 +5,11 @@
   !define VIGEM_SRC "${__FILEDIR__}\ViGEmBus_Setup.exe"
 !endif
 
+; Kaldırmadan önce HidHide ile gizli kalmış kumandayı geri getir.
+!macro NSIS_HOOK_PREUNINSTALL
+  ExecWait '"$INSTDIR\comacro.exe" --restore'
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   !ifdef VIGEM_SRC
     ClearErrors

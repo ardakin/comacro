@@ -2,7 +2,7 @@
 
 Gamepad macro recorder and player with stick drift correction. [Türkçe](README.tr.md)
 
-![comacro](docs/images/studio.jpg)
+![comacro](docs/images/studio.png)
 
 > **Offline / single-player only.** Macros and virtual controllers can break the terms of online games and get you banned. You are responsible for how you use it.
 
@@ -18,6 +18,10 @@ Verify downloads against `SHA256SUMS.txt`.
 **SmartScreen:** the binaries are not code-signed, so Windows may warn. Choose "More info" then "Run anyway".
 
 **WebView2:** required. Windows 11 has it; the installer downloads it if missing.
+
+## Controller missing in games?
+
+If a controller stays hidden after a crash, start comacro once. Or open "HidHide Configuration Client" and turn off "Enable device hiding".
 
 ## Features
 
