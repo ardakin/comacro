@@ -1,6 +1,0 @@
-customtkinter
-pygame-ce
-vgamepad
-pynput
-pyinstaller
-Pillow
