@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Title bar logo follows the selected theme
+
 ## 2.0.0
 
 Complete rewrite in Rust (Tauri) and Svelte; replaces the Python app.

@@ -440,7 +440,7 @@ dependencies = [
 
 [[package]]
 name = "comacro"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "comacro-core",
  "comacro-platform",
@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "comacro-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "comacro-platform"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "comacro-core",
  "sdl3",
