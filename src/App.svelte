@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import { app, start, tr, guard } from "./lib/app.svelte";
   import Icon from "./lib/Icon.svelte";
-  import logo from "./lib/logo.svg";
+  import Logo from "./lib/Logo.svelte";
   import Sidebar from "./lib/panels/Sidebar.svelte";
   import Studio from "./lib/panels/Studio.svelte";
   import Drift from "./lib/panels/Drift.svelte";
@@ -26,7 +26,7 @@
 
 <div class="window">
   <div class="brand" data-tauri-drag-region>
-    <img src={logo} alt="" />
+    <Logo />
     <span>comacro</span>
   </div>
   <header data-tauri-drag-region>
@@ -90,10 +90,6 @@
   }
   .brand > * {
     pointer-events: none;
-  }
-  img {
-    width: 28px;
-    height: 28px;
   }
   header {
     display: flex;

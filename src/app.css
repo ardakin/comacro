@@ -16,6 +16,8 @@
   --ok: #3ddc97;
   --pad-line: #8f8f9c;
   --pad-fill: #141418;
+  --logo-from: #a193ff;
+  --logo-to: #5a46e0;
   font: 14px/1.5 "Geist Variable", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
@@ -32,6 +34,8 @@
   --accent: #4ea1ff;
   --pad-line: #8d9cc0;
   --pad-fill: #111a2c;
+  --logo-from: #6db8ff;
+  --logo-to: #1d63c9;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -48,6 +52,8 @@
   --on-accent: #0a0a0c;
   --pad-line: #4a4a55;
   --pad-fill: #ffffff;
+  --logo-from: #6f5cf0;
+  --logo-to: #3b2aa8;
 }
 * {
   box-sizing: border-box;
