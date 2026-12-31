@@ -1,0 +1,18 @@
+[package]
+name = "comacro"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+comacro-core = { path = "../crates/core" }
+comacro-platform = { path = "../crates/platform" }
+serde.workspace = true
+serde_json.workspace = true
