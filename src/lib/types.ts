@@ -32,6 +32,7 @@ export interface Snapshot {
   recordMs: number;
   hideAvailable: boolean;
   hidden: boolean;
+  calibration: CalProgress | null;
 }
 
 export interface Frame {
@@ -54,6 +55,8 @@ export interface StickCal {
   center_y: number;
   inner: number;
   outer: number;
+  /** Her yönde ölçülen kenar; ölçülmediyse null. */
+  range: number[] | null;
 }
 
 export interface PadCal {
@@ -61,17 +64,33 @@ export interface PadCal {
   right: StickCal;
 }
 
-export interface DriftReport {
-  center_x: number;
-  center_y: number;
+export type CalStep = "rest" | "release" | "range";
+
+export interface CalProgress {
+  stick: 0 | 1;
+  step: CalStep;
+  progress: number;
+  moved: boolean;
+  /** Bırakılan yönler: sağ, yukarı, sol, aşağı. */
+  released: [boolean, boolean, boolean, boolean];
+  center: [number, number];
+  edges: number[];
+}
+
+export interface Report {
+  cal: StickCal;
+  offset: number;
   noise: number;
-  suggested_inner: number;
+  spread: number;
+  edgeMin: number;
+  edgeMax: number;
+  errorBefore: number;
+  errorAfter: number;
 }
 
 export interface Calibrated {
   stick: 0 | 1;
-  report: DriftReport | null;
-  error: string | null;
+  report: Report;
 }
 
 export type Cmd =
@@ -83,6 +102,8 @@ export type Cmd =
   | { type: "stop" }
   | { type: "setCal"; cal: PadCal }
   | { type: "calibrate"; stick: 0 | 1 }
+  | { type: "calibrateCancel" }
+  | { type: "rumble"; low: number; high: number; ms: number }
   | { type: "checkDriver" };
 
 export type RunnerEvent =

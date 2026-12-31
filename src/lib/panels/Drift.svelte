@@ -1,15 +1,18 @@
 <script lang="ts">
-  import { app, tr, cal, calibrate, defaultStick, guard, pad, padKind, setCal } from "../app.svelte";
-  import Pad from "../pads/Pad.svelte";
+  import { onDestroy } from "svelte";
+  import { app, tr, cal, closeWizard, defaultStick, guard, openWizard, pad, setCal } from "../app.svelte";
   import { send } from "../api";
+  import Scope from "../Scope.svelte";
+  import Wizard from "./Wizard.svelte";
 
+  const FULL = 32767;
   const sides = [
     { key: "left", stick: 0, label: "leftStick", x: "lx", y: "ly" },
     { key: "right", stick: 1, label: "rightStick", x: "rx", y: "ry" },
   ] as const;
 
   const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
-  const axis = (v: number) => (v / 32767).toFixed(3);
+  const axis = (v: number) => (v / FULL).toFixed(3);
 
   function change(side: "left" | "right", field: "inner" | "outer", value: number) {
     const next = $state.snapshot(cal());
@@ -18,144 +21,209 @@
   }
 
   function reset(side: "left" | "right") {
-    const next = $state.snapshot(cal());
-    next[side] = defaultStick();
-    app.report = null;
-    void setCal(next);
+    void setCal({ ...$state.snapshot(cal()), [side]: defaultStick() });
   }
+
+  // Sekmeden çıkınca ölçüm arkada sürmesin.
+  onDestroy(() => {
+    if (app.wizard) void closeWizard();
+  });
 </script>
 
-<div class="drift">
-  <h1>{tr("tabDrift")}</h1>
-  <div class="columns">
-    <div class="left">
-      <div class="art"><Pad kind={padKind()} state={app.snapshot.out} raw={app.snapshot.raw} /></div>
-      <div class="card info">
-<label class="toggle">
-  <input
-    type="checkbox"
-    checked={app.snapshot.correction}
-    disabled={!app.snapshot.driverOk || !pad()}
-    onchange={(e) => {
-      const on = e.currentTarget.checked;
-      e.currentTarget.checked = app.snapshot.correction;
-      void guard(() => send({ type: "correction", on }));
-    }}
-  />
-  <strong>{tr("correction")}</strong>
-</label>
-<p class="muted">{tr("correctionHint")}</p>
-{#if app.snapshot.hidden}
-  <p class="ok">{tr("padHidden")}</p>
-{:else if !app.snapshot.hideAvailable}
-  <p class="warning">{tr("doubleInput")} {tr("hidhideGet")}</p>
-{:else if app.snapshot.correction}
-  <p class="warning">{tr("notHidden")} {tr("doubleInput")}</p>
+{#if app.wizard}
+  <Wizard />
 {:else}
-  <p class="muted">{tr("willHide")}</p>
-{/if}
-<p class="muted">{tr("rawDot")}</p>
+  <div class="page">
+    <h1>{tr("tabDrift")}</h1>
 
+    <div class="sticks">
+      {#each sides as side (side.key)}
+        {const stick = $derived(cal()[side.key])}
+        {const raw = $derived({ x: app.snapshot.raw[side.x] / FULL, y: app.snapshot.raw[side.y] / FULL })}
+        {const out = $derived({ x: app.snapshot.out[side.x] / FULL, y: app.snapshot.out[side.y] / FULL })}
+        <section class="card">
+          <header>
+            <h2>{tr(side.label)}</h2>
+            <span class={["state", { done: stick.range }]}>{tr(stick.range ? "calibrated" : "notCalibrated")}</span>
+          </header>
+          <div class="body">
+            <div class="scope"><Scope {raw} {out} cal={stick} /></div>
+            <dl class="num">
+              <dt><i class="raw"></i>{tr("rawInput")}</dt>
+              <dd>{axis(app.snapshot.raw[side.x])}<br />{axis(app.snapshot.raw[side.y])}</dd>
+              <dt><i></i>{tr("fixedInput")}</dt>
+              <dd>{axis(app.snapshot.out[side.x])}<br />{axis(app.snapshot.out[side.y])}</dd>
+            </dl>
+          </div>
+          <button class="btn primary" disabled={!pad() || app.snapshot.mode === "playing"} onclick={() => openWizard(side.stick)}>
+            {tr(stick.range ? "recalibrate" : "calibrate")}
+          </button>
+          <details>
+            <summary>{tr("fineTune")}</summary>
+            <label>
+              <span>{tr("innerZone")} <b class="num">{percent(stick.inner)}</b></span>
+              <input type="range" min="0" max="0.4" step="0.005" disabled={!pad()} value={stick.inner}
+                onchange={(e) => change(side.key, "inner", Number(e.currentTarget.value))} />
+              <small class="muted">{tr("innerHelp")}</small>
+            </label>
+            <label>
+              <span>{tr("outerZone")} <b class="num">{percent(stick.outer)}</b></span>
+              <input type="range" min="0.6" max="1" step="0.005" disabled={!pad()} value={stick.outer}
+                onchange={(e) => change(side.key, "outer", Number(e.currentTarget.value))} />
+              <small class="muted">{tr("outerHelp")}</small>
+            </label>
+            <button class="btn small" disabled={!pad()} onclick={() => reset(side.key)}>{tr("reset")}</button>
+          </details>
+        </section>
+      {/each}
+    </div>
+
+    <section class="card mode">
+      <input
+        class="switch"
+        type="checkbox"
+        id="correction"
+        checked={app.snapshot.correction}
+        disabled={!app.snapshot.driverOk || !pad()}
+        onchange={(e) => {
+          const on = e.currentTarget.checked;
+          e.currentTarget.checked = app.snapshot.correction;
+          void guard(() => send({ type: "correction", on }));
+        }}
+      />
+      <div>
+        <label for="correction"><h2>{tr("correction")}</h2></label>
+        <p class="muted">{tr("correctionHint")}</p>
+        {#if app.snapshot.hidden}
+          <p class="ok">{tr("padHidden")}</p>
+        {:else if !app.snapshot.hideAvailable}
+          <p class="warning">{tr("doubleInput")} {tr("hidhideGet")}</p>
+        {:else if app.snapshot.correction}
+          <p class="warning">{tr("notHidden")} {tr("doubleInput")}</p>
+        {:else}
+          <p class="muted">{tr("willHide")}</p>
+        {/if}
       </div>
-    </div>
-    <div class="right">
-{#each sides as side (side.key)}
-  {const stick = $derived(cal()[side.key])}
-  <section class="card">
-    <h2>{tr(side.label)}</h2>
-    <div class="values">
-      <span>{axis(app.snapshot.raw[side.x])} , {axis(app.snapshot.raw[side.y])}</span>
-      <span>→</span>
-      <span class="out">{axis(app.snapshot.out[side.x])} , {axis(app.snapshot.out[side.y])}</span>
-    </div>
-    <button class="btn small" disabled={!pad() || app.calibration !== null || app.snapshot.mode === "playing"} onclick={() => calibrate(side.stick)}>
-      {app.calibration?.stick === side.stick ? tr("hands", { s: app.calibration.left }) : tr("measure")}
-    </button>
-    {#if app.report?.stick === side.stick}
-      {#if app.report.report}
-        <p class="muted">
-          {tr("measured", {
-            offset: (Math.hypot(app.report.report.center_x, app.report.report.center_y) * 100).toFixed(1),
-            noise: (app.report.report.noise * 100).toFixed(1),
-          })}
-        </p>
-      {:else}
-        <p class="warning">{app.report.error}</p>
-      {/if}
-    {/if}
-    <label>
-      {tr("innerZone")} <span>{percent(stick.inner)}</span>
-      <input type="range" min="0" max="0.4" step="0.005" disabled={!pad()} value={stick.inner}
-        onchange={(e) => change(side.key, "inner", Number(e.currentTarget.value))} />
-    </label>
-    <label>
-      {tr("outerZone")} <span>{percent(stick.outer)}</span>
-      <input type="range" min="0.6" max="1" step="0.005" disabled={!pad()} value={stick.outer}
-        onchange={(e) => change(side.key, "outer", Number(e.currentTarget.value))} />
-    </label>
-    <button class="btn small" disabled={!pad()} onclick={() => reset(side.key)}>{tr("reset")}</button>
-  </section>
-{/each}
+    </section>
 
-    </div>
+    <section class="how">
+      <h2>{tr("howTitle")}</h2>
+      <p class="muted">{tr("how1")}</p>
+      <p class="muted">{tr("how2")}</p>
+      <p class="muted">{tr("how3")}</p>
+    </section>
   </div>
-</div>
+{/if}
 
 <style>
-  .drift {
+  .page {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
+    max-width: 1040px;
   }
-  .columns {
+  .sticks {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 16px;
+    grid-template-columns: 1fr 1fr;
     align-items: start;
+    gap: 16px;
   }
-  .left,
-  .right {
+  .sticks section {
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
-  .art {
-    height: 360px;
-  }
-  .info {
+  header {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
   }
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .state {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
   }
-  .toggle {
+  .state.done {
+    color: var(--ok);
+  }
+  :global([data-theme="light"]) .state.done,
+  :global([data-theme="light"]) .ok {
+    color: color-mix(in srgb, var(--ok) 55%, #000);
+  }
+  .body {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .ok {
+  .scope {
+    flex: 1;
+    max-width: 230px;
+    aspect-ratio: 1;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  dd {
+    margin: 2px 0 14px 15px;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: right;
+  }
+  dt i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  dt i.raw {
+    background: var(--warn);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  details label {
+    display: block;
+    margin: 14px 0;
+  }
+  details label span {
+    display: flex;
+    justify-content: space-between;
+  }
+  details b {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  small {
+    display: block;
+    font-size: 12.5px;
+  }
+  .mode {
+    display: flex;
+    gap: 16px;
+  }
+  .mode div,
+  .how {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ok,
+  .warning {
     color: var(--ok);
     font-size: 13px;
   }
   .warning {
     color: var(--warn);
-    font-size: 13px;
   }
-  .values {
-    display: flex;
-    gap: 8px;
-    font-family: Consolas, monospace;
-    font-size: 12px;
-  }
-  .out {
-    color: var(--accent);
-  }
-  label span {
-    float: right;
-    color: var(--muted);
+  .how {
+    padding: 0 18px;
+    max-width: 72ch;
   }
 </style>

@@ -29,9 +29,10 @@ If a controller stays hidden after a crash, start comacro once. Or open "HidHide
 - Record and replay with repeat count and speed, trim and delete with undo
 - Colour-coded input history
 - Profiles: rename, duplicate, import, export
-- Stick drift correction (dead zone, outer limit, calibration) sent to a virtual Xbox 360 pad
+- Guided stick calibration and drift correction (center, dead zone, range in every direction) sent to a virtual Xbox 360 pad
 - Optional [HidHide](https://github.com/nefarius/HidHide/releases) support so games do not see the input twice
 - Dark, midnight and light themes; English and Turkish
+- Controller tester: inputs, circularity, triggers, vibration
 - Global hotkeys: `F8` record, `F9` play, `Esc` stop (changeable)
 
 ## Tested controllers

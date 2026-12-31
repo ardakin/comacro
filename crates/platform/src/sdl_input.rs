@@ -76,6 +76,11 @@ impl PadSource for SdlSource {
             .collect()
     }
 
+    fn rumble(&mut self, id: u32, low: u16, high: u16, ms: u32) -> Result<(), String> {
+        let pad = self.open.get_mut(&id).ok_or("kumanda bağlı değil")?;
+        pad.set_rumble(low, high, ms).map_err(|e| format!("titreşim çalışmadı: {e}"))
+    }
+
     fn read(&mut self, id: u32) -> Option<PadState> {
         let pad = self.open.get(&id).filter(|p| p.connected())?;
         let buttons = BUTTONS.iter().filter(|(b, _)| pad.button(*b)).fold(0, |acc, (_, bit)| acc | bit);

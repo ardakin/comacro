@@ -112,8 +112,11 @@
   }
   .lanes {
     margin-top: 8px;
-    height: 112px;
-    overflow-y: auto;
+    /* Satırlar arttıkça uzar; sığmazsa çubuk göstermeden kayar. */
+    min-height: 112px;
+    max-height: 32vh;
+    overflow: hidden auto;
+    scrollbar-width: none;
   }
   .lane {
     display: grid;

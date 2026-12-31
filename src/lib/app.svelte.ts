@@ -8,7 +8,6 @@ import type {
   Calibrated, Frame, Macro, PadCal, PadKind, ProfileEntry, Repeat, RunnerEvent, Settings, Snapshot, StickCal,
 } from "./types";
 
-const CALIBRATE_SECONDS = 3;
 /** Kayıt sırasında girdi geçmişinde görünen süre. */
 export const LIVE_WINDOW_MS = 8000;
 
@@ -29,13 +28,14 @@ function captureLive(next: Snapshot) {
   if (frames.length !== before || app.snapshot.mode !== "recording") live.frames = frames;
 }
 
-export const defaultStick = (): StickCal => ({ center_x: 0, center_y: 0, inner: 0.08, outer: 1 });
+export const defaultStick = (): StickCal => ({ center_x: 0, center_y: 0, inner: 0.08, outer: 1, range: null });
 const defaultCal = (): PadCal => ({ left: defaultStick(), right: defaultStick() });
 
 export const app = $state({
   snapshot: {
     pads: [], selected: null, mode: "idle", correction: false,
     raw: NEUTRAL, out: NEUTRAL, driverOk: true, recordMs: 0, hideAvailable: false, hidden: false,
+    calibration: null,
   } as Snapshot,
   settings: {
     lang: "tr", theme: "dark", kindOverride: null,
@@ -49,8 +49,10 @@ export const app = $state({
   forever: true,
   times: 3,
   notices: [] as string[],
-  calibration: null as { stick: 0 | 1; left: number } | null,
-  report: null as Calibrated | null,
+  /** Açık kalibrasyon sihirbazı. */
+  wizard: null as { stick: 0 | 1; started: boolean; stopped: boolean } | null,
+  /** Kaydedilmeyi bekleyen sonuç; motor bu sırada onu dener. */
+  result: null as Calibrated | null,
 });
 
 export const tr = (key: Key, params?: Record<string, string | number>) => t(app.settings.lang, key, params);
@@ -207,41 +209,57 @@ export async function setCal(next: PadCal) {
   await guard(() => api.send({ type: "setCal", cal: next }));
 }
 
+export function openWizard(stick: 0 | 1) {
+  app.wizard = { stick, started: false, stopped: false };
+}
+
 export function calibrate(stick: 0 | 1) {
-  app.report = null;
-  app.calibration = { stick, left: CALIBRATE_SECONDS };
-  const timer = setInterval(() => {
-    if (app.calibration && app.calibration.left > 1) app.calibration.left -= 1;
-    else clearInterval(timer);
-  }, 1000);
+  app.result = null;
+  app.wizard = { stick, started: true, stopped: false };
   return guard(() => api.send({ type: "calibrate", stick }));
 }
 
+/** Kayıtlı kalibrasyonun üstüne ölçülen stick'i koyar. */
+function withResult({ stick, report }: Calibrated): PadCal {
+  return { ...$state.snapshot(cal()), [stick === 0 ? "left" : "right"]: $state.snapshot(report.cal) };
+}
+
 async function onCalibrated(result: Calibrated) {
-  app.calibration = null;
-  app.report = result;
-  const report = result.report;
-  if (!report) return;
-  const next = $state.snapshot(cal());
-  const side = result.stick === 0 ? "left" : "right";
-  next[side] = {
-    center_x: report.center_x,
-    center_y: report.center_y,
-    inner: report.suggested_inner,
-    outer: next[side].outer,
-  };
-  await setCal(next);
+  if (!app.wizard) return;
+  app.result = result;
+  await guard(() => api.send({ type: "setCal", cal: withResult(result) }));
+}
+
+export async function saveCalibration() {
+  const result = app.result;
+  if (!result) return;
+  app.result = null;
+  await setCal(withResult(result));
+}
+
+/** Sihirbazı kapatır; kaydedilmemiş sonuç varsa motoru kayıtlı ayara döndürür. */
+export async function closeWizard() {
+  const unsaved = app.result !== null;
+  app.wizard = null;
+  app.result = null;
+  await guard(() => api.send({ type: "calibrateCancel" }));
+  if (unsaved) await guard(() => api.send({ type: "setCal", cal: $state.snapshot(cal()) }));
 }
 
 function onRunner(event: RunnerEvent) {
   if (event.type === "state") {
     const before = pad()?.name;
+    const running = app.snapshot.calibration !== null;
     captureLive(event.data);
     app.snapshot = event.data;
     const after = pad()?.name;
     // Kalibrasyon kumandaya aittir; kumanda değişince motora yenisi gider.
     if (after && after !== before) void guard(() => api.send({ type: "setCal", cal: $state.snapshot(cal()) }));
-    if (!after) app.calibration = null;
+    if (after !== before) app.result = null;
+    // Kumanda koptu ya da değişti: ölçüm sonuçsuz bitti.
+    if (app.wizard?.started && !app.result && (after !== before || (running && !event.data.calibration))) {
+      app.wizard.stopped = true;
+    }
   } else if (event.type === "recorded") void onRecorded(event.data);
   else if (event.type === "calibrated") void onCalibrated(event.data);
   else notify(event.data);

@@ -92,3 +92,13 @@ pub fn set_settings(app: AppHandle, state: State<AppState>, settings: Settings) 
     }
     state.store.save_settings(&settings)
 }
+
+/// Arayüz yeni kısayol tuşu beklerken `on`; bitince kayıtlı kısayollar geri gelir.
+#[tauri::command]
+pub fn capture_hotkey(app: AppHandle, state: State<AppState>, on: bool) -> Result<(), String> {
+    if on {
+        hotkeys::release(&app)
+    } else {
+        hotkeys::apply(&app, &state.store.settings().hotkeys)
+    }
+}

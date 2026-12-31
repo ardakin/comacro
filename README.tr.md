@@ -29,9 +29,10 @@ Stick drift düzeltmeli gamepad makro kaydedici ve oynatıcı. [English](README.
 - Kayıt ve oynatma: tekrar sayısı, hız, geri alınabilir kırpma ve silme
 - Renkli girdi geçmişi
 - Profiller: yeniden adlandırma, kopyalama, içe/dışa aktarma
-- Stick drift düzeltme (ölü bölge, dış sınır, kalibrasyon), sanal Xbox 360 kumandasına aktarılır
+- Anlatımlı stick kalibrasyonu ve drift düzeltme (merkez, ölü bölge, her yönde menzil), sanal Xbox 360 kumandasına aktarılır
 - İsteğe bağlı [HidHide](https://github.com/nefarius/HidHide/releases) desteği: oyun girdiyi iki kez görmez
 - Koyu, gece ve açık tema; Türkçe ve İngilizce
+- Kumanda testi: girdiler, dairesellik, tetikler, titreşim
 - Genel kısayollar: `F8` kayıt, `F9` oynatma, `Esc` durdurma (değiştirilebilir)
 
 ## Denenen kumandalar

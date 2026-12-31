@@ -6,12 +6,14 @@
   import Logo from "./lib/Logo.svelte";
   import Sidebar from "./lib/panels/Sidebar.svelte";
   import Studio from "./lib/panels/Studio.svelte";
+  import Tester from "./lib/panels/Tester.svelte";
   import Drift from "./lib/panels/Drift.svelte";
   import Settings from "./lib/panels/Settings.svelte";
 
   const pages = [
     ["studio", "studio"],
     ["drift", "tabDrift"],
+    ["test", "tabTest"],
     ["settings", "tabSettings"],
   ] as const;
   let page = $state<(typeof pages)[number][0]>("studio");
@@ -53,6 +55,8 @@
       <Studio />
     {:else if page === "drift"}
       <Drift />
+    {:else if page === "test"}
+      <Tester />
     {:else}
       <Settings />
     {/if}

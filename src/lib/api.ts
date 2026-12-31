@@ -25,3 +25,5 @@ export const deleteRangeMacro = (mac: Macro, startMs: number, endMs: number) =>
 
 export const getSettings = () => invoke<Settings>("get_settings");
 export const setSettings = (settings: Settings) => invoke<void>("set_settings", { settings });
+/** Yeni kısayol seçilirken kayıtlı kısayolları bırakır (`true`) ve geri alır (`false`). */
+export const captureHotkey = (on: boolean) => invoke<void>("capture_hotkey", { on });

@@ -3,6 +3,7 @@
     app, tr, padKind, toggleRecord, togglePlay, renameCurrent, duplicateCurrent, exportCurrent, deleteProfile,
   } from "../app.svelte";
   import { presses } from "../history";
+  import { keyLabel } from "../keys";
   import Icon from "../Icon.svelte";
   import Pad from "../pads/Pad.svelte";
   import DriverNotice from "./DriverNotice.svelte";
@@ -65,7 +66,7 @@
       {#if isRecording}
         <Icon name="stop" size={15} />{tr("stopRecord")}
       {:else}
-        <span class="recdot"></span>{tr("record")} <kbd>{app.settings.hotkeys.record}</kbd>
+        <span class="recdot"></span>{tr("record")} <kbd>{keyLabel(app.settings.hotkeys.record)}</kbd>
       {/if}
     </button>
     <button
@@ -75,7 +76,7 @@
     >
       <Icon name={playing ? "stop" : "play"} size={15} />
       {playing ? tr("stop") : tr("play")}
-      <kbd>{playing ? app.settings.hotkeys.stop : app.settings.hotkeys.play}</kbd>
+      <kbd>{keyLabel(playing ? app.settings.hotkeys.stop : app.settings.hotkeys.play)}</kbd>
     </button>
     <div class="more">
       <button

@@ -1,3 +1,4 @@
+pub mod calibrate;
 pub mod drift;
 pub mod edit;
 pub mod engine;
