@@ -1,23 +1,49 @@
 use crate::input::PadState;
 use serde::{Deserialize, Serialize};
 
-const FULL: f32 = 32767.0;
+pub(crate) const FULL: f32 = 32767.0;
+/// Menzilin ölçüldüğü yön sayısı.
+pub const DIRECTIONS: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct StickCal {
     pub center_x: f32,
     pub center_y: f32,
     pub inner: f32,
+    /// Kenarın yüzde kaçında tam çıkış verileceği.
     pub outer: f32,
+    /// Merkezden her yöne ölçülen kenar uzaklığı; ölçülmediyse kenar tam daire sayılır.
+    #[serde(default)]
+    pub range: Option<[f32; DIRECTIONS]>,
 }
 
 impl Default for StickCal {
     fn default() -> Self {
-        Self { center_x: 0.0, center_y: 0.0, inner: 0.08, outer: 1.0 }
+        Self { center_x: 0.0, center_y: 0.0, inner: 0.08, outer: 1.0, range: None }
     }
 }
 
+/// Açının yön dizisindeki yeri, 0..DIRECTIONS.
+pub(crate) fn direction(x: f32, y: f32) -> f32 {
+    let turn = y.atan2(x) / std::f32::consts::TAU;
+    turn.rem_euclid(1.0) * DIRECTIONS as f32
+}
+
 impl StickCal {
+    /// `(vx, vy)` yönünde merkezden kenara uzaklık.
+    fn edge(&self, vx: f32, vy: f32, r: f32) -> f32 {
+        if let Some(range) = &self.range {
+            let at = direction(vx, vy);
+            let low = at as usize % DIRECTIONS;
+            let t = at.fract();
+            return range[low] * (1.0 - t) + range[(low + 1) % DIRECTIONS] * t;
+        }
+        // Kayık merkezden kenara mesafe yöne göre değişir; tam itiş yine tam çıkmalı.
+        let along = (self.center_x * vx + self.center_y * vy) / r;
+        let rest = self.center_x.hypot(self.center_y);
+        (along * along + (1.0 - rest * rest).max(0.0)).sqrt() - along
+    }
+
     pub fn apply(&self, x: i16, y: i16) -> (i16, i16) {
         let vx = x as f32 / FULL - self.center_x;
         let vy = y as f32 / FULL - self.center_y;
@@ -25,11 +51,7 @@ impl StickCal {
         if r <= self.inner || r == 0.0 {
             return (0, 0);
         }
-        // Kayık merkezden kenara mesafe yöne göre değişir; tam itiş yine tam çıkmalı.
-        let along = (self.center_x * vx + self.center_y * vy) / r;
-        let rest = self.center_x.hypot(self.center_y);
-        let edge = (along * along + (1.0 - rest * rest).max(0.0)).sqrt() - along;
-        let span = self.outer * edge - self.inner;
+        let span = self.outer * self.edge(vx, vy, r) - self.inner;
         let scaled = if span > 0.0 { ((r - self.inner) / span).min(1.0) } else { 1.0 };
         let k = scaled / r * FULL;
         ((vx * k).round() as i16, (vy * k).round() as i16)
@@ -48,40 +70,6 @@ impl PadCal {
         (s.rx, s.ry) = self.right.apply(s.rx, s.ry);
         s
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-pub struct DriftReport {
-    pub center_x: f32,
-    pub center_y: f32,
-    pub noise: f32,
-    pub suggested_inner: f32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, thiserror::Error)]
-pub enum CalError {
-    #[error("yeterli örnek yok")]
-    TooFewSamples,
-    #[error("ölçüm sırasında stick hareket etti")]
-    StickMoved,
-}
-
-pub fn measure(samples: &[(i16, i16)]) -> Result<DriftReport, CalError> {
-    if samples.len() < 100 {
-        return Err(CalError::TooFewSamples);
-    }
-    let n = samples.len() as f32;
-    let norm = |v: i16| v as f32 / FULL;
-    let center_x = samples.iter().map(|s| norm(s.0)).sum::<f32>() / n;
-    let center_y = samples.iter().map(|s| norm(s.1)).sum::<f32>() / n;
-    let noise = samples
-        .iter()
-        .map(|s| (norm(s.0) - center_x).hypot(norm(s.1) - center_y))
-        .fold(0.0, f32::max);
-    if noise > 0.15 || center_x.hypot(center_y) > 0.35 {
-        return Err(CalError::StickMoved);
-    }
-    Ok(DriftReport { center_x, center_y, noise, suggested_inner: noise + 0.02 })
 }
 
 #[cfg(test)]
@@ -127,20 +115,24 @@ mod tests {
         assert_eq!((out.buttons, out.lt, out.rt, out.lx), (5, 7, 9, 0));
     }
     #[test]
-    fn measure_rejects_movement() {
-        let mut v = vec![(0, 0); 100];
-        v.extend(vec![(20000, 0); 100]);
-        assert_eq!(measure(&v), Err(CalError::StickMoved));
+    fn measured_range_makes_every_direction_reach_full() {
+        // Yatayda 0.8'e, dikeyde 1.0'a varan stick.
+        let mut range = [0.0; DIRECTIONS];
+        for (i, edge) in range.iter_mut().enumerate() {
+            let a = i as f32 / DIRECTIONS as f32 * std::f32::consts::TAU;
+            *edge = 1.0 / ((a.cos() / 0.8).powi(2) + a.sin().powi(2)).sqrt();
+        }
+        let cal = StickCal { range: Some(range), outer: 0.97, ..Default::default() };
+        for i in 0..360 {
+            let a = (i as f32).to_radians();
+            let (x, y) = cal.apply((a.cos() * 0.8 * FULL) as i16, (a.sin() * FULL) as i16);
+            let r = (x as f32 / FULL).hypot(y as f32 / FULL);
+            assert!(r > 0.995, "{i}: {r}");
+        }
     }
     #[test]
-    fn measure_rejects_too_few_samples() {
-        assert_eq!(measure(&[(0, 0); 99]), Err(CalError::TooFewSamples));
-    }
-    #[test]
-    fn measure_constant_drift() {
-        let r = measure(&vec![(3277, 0); 200]).unwrap();
-        assert!((r.center_x - 0.1).abs() < 0.001);
-        assert!(r.noise < 0.001);
-        assert!((r.suggested_inner - 0.02).abs() < 0.002);
+    fn calibration_saved_by_an_older_version_loads() {
+        let old = r#"{"center_x":0.1,"center_y":0,"inner":0.1,"outer":1}"#;
+        assert_eq!(serde_json::from_str::<StickCal>(old).unwrap().range, None);
     }
 }

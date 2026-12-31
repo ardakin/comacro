@@ -1,10 +1,15 @@
 <script lang="ts">
-  import { app, tr, updateSettings } from "../app.svelte";
+  import { onDestroy } from "svelte";
+  import { captureHotkey } from "../api";
+  import { app, guard, notify, tr, updateSettings } from "../app.svelte";
+  import { blocksTyping, keyLabel, shortcut } from "../keys";
   import type { Lang } from "../i18n";
   import type { PadKind, Theme } from "../types";
 
-  let keys = $state({ ...app.settings.hotkeys });
-  let saved = $state(false);
+  type Field = "record" | "play" | "stop";
+  /** Tuş beklenen satır; `keys` basılı tutulan birleşim. */
+  let capture = $state<{ field: Field; keys: string | null; code: string } | null>(null);
+  const busy = $derived(app.snapshot.mode === "recording" || app.snapshot.mode === "playing");
 
   const fields = [
     ["record", "hotkeyRecord"],
@@ -19,11 +24,44 @@
     { id: "light", label: "light", bg: "#fafafb", card: "#e9e9ee", accent: "#5a46e0" },
   ];
 
-  async function apply() {
-    saved = await updateSettings({ hotkeys: { ...keys } });
-    if (!saved) keys = { ...app.settings.hotkeys };
+  async function begin(field: Field) {
+    if (capture?.field === field) return end();
+    capture = { field, keys: null, code: "" };
+    await guard(() => captureHotkey(true));
   }
+
+  async function end() {
+    if (!capture) return;
+    capture = null;
+    await guard(() => captureHotkey(false));
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (!capture) return;
+    e.preventDefault();
+    if (!e.repeat) capture = { ...capture, keys: shortcut(e), code: e.code };
+  }
+
+  // Tuş bırakılınca kaydedilir: basılıyken kaydedilse yeni kısayol o anda tetiklenirdi.
+  async function onkeyup(e: KeyboardEvent) {
+    if (!capture?.keys || e.code !== capture.code) return;
+    e.preventDefault();
+    const { field, keys } = capture;
+    // Durdurma tuşu yalnız kayıt ve oynatmada yakalandığı için düz harf olabilir.
+    if (field !== "stop" && blocksTyping(keys)) {
+      notify(tr("needsModifier", { key: keyLabel(keys) }));
+      capture = { field, keys: null, code: "" };
+      return;
+    }
+    capture = null;
+    await updateSettings({ hotkeys: { ...$state.snapshot(app.settings.hotkeys), [field]: keys } });
+    await guard(() => captureHotkey(false));
+  }
+
+  onDestroy(end);
 </script>
+
+<svelte:window {onkeydown} {onkeyup} onblur={end} />
 
 <div class="settings">
   <h1>{tr("tabSettings")}</h1>
@@ -69,13 +107,15 @@
   <section class="card">
     <h2>{tr("hotkeys")}</h2>
     {#each fields as [field, label] (field)}
-      <label>
-        {tr(label)}
-        <input type="text" bind:value={keys[field]} oninput={() => (saved = false)} />
-      </label>
+      {const on = $derived(capture?.field === field)}
+      <div class="row">
+        <span id="hotkey-{field}">{tr(label)}</span>
+        <button class={["key", { on }]} aria-labelledby="hotkey-{field}" disabled={busy} onclick={() => begin(field)}>
+          {on ? (capture?.keys ? keyLabel(capture.keys) : tr("pressKey")) : keyLabel(app.settings.hotkeys[field])}
+        </button>
+      </div>
     {/each}
-    <p class="muted">{tr("stopNote")}</p>
-    <button class="btn small" onclick={apply}>{saved ? tr("saved") : tr("apply")}</button>
+    <p class="muted">{tr("hotkeyHint")} {tr("stopNote")}</p>
   </section>
 
   <p class="muted">{tr("offline")}</p>
@@ -93,15 +133,30 @@
     flex-direction: column;
     gap: 12px;
   }
-  label {
+  label,
+  .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
-  label input,
-  label select {
+  label select,
+  .key {
     width: 180px;
+  }
+  .key {
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    font-weight: 500;
+  }
+  .key:hover:not(:disabled) {
+    background: var(--raise);
+  }
+  .key.on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
   }
   .themes {
     display: grid;

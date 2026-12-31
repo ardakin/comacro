@@ -51,6 +51,11 @@ pub fn apply(app: &AppHandle, keys: &Hotkeys) -> Result<(), String> {
     Ok(())
 }
 
+/// Kayıtlı tuşlar arayüze ulaşmaz; yeni tuş seçilirken hepsi bırakılır.
+pub fn release(app: &AppHandle) -> Result<(), String> {
+    app.global_shortcut().unregister_all().map_err(|e| e.to_string())
+}
+
 pub fn set_stop_active(app: &AppHandle, active: bool) -> Result<(), String> {
     let state = app.state::<Registered>();
     if state.stop_active.swap(active, Ordering::SeqCst) == active {
@@ -61,5 +66,18 @@ pub fn set_stop_active(app: &AppHandle, active: bool) -> Result<(), String> {
         register(app, &key, "stop")
     } else {
         app.global_shortcut().unregister(parse(&key)?).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_key_codes_are_valid_shortcuts() {
+        for key in ["F8", "Escape", "KeyA", "Digit1", "ArrowUp", "Numpad0", "Space", "Control+Shift+KeyM", "Alt+F2", "Pause"] {
+            assert!(parse(key).is_ok(), "{key}");
+        }
+        assert_ne!(parse("Control+KeyM").unwrap(), parse("KeyM").unwrap());
     }
 }

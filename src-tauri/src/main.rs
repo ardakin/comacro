@@ -97,6 +97,7 @@ fn main() {
             commands::delete_range_macro,
             commands::get_settings,
             commands::set_settings,
+            commands::capture_hotkey,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();

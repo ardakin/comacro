@@ -24,7 +24,7 @@ const BIT: Partial<Record<InputId, number>> = {
 const STICK_ACTIVE = 0.25 * 32767;
 const TRIGGER_ACTIVE = 30;
 
-function active(s: PadState, id: InputId): boolean {
+export function active(s: PadState, id: InputId): boolean {
   if (id === "lt" || id === "rt") return s[id] > TRIGGER_ACTIVE;
   if (id === "lstick") return Math.hypot(s.lx, s.ly) > STICK_ACTIVE;
   if (id === "rstick") return Math.hypot(s.rx, s.ry) > STICK_ACTIVE;

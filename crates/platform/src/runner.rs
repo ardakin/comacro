@@ -3,7 +3,8 @@
 use crate::hidhide::instance_id;
 use crate::own_pad::OwnPadFilter;
 use crate::{Hider, PadInfo, PadSource, VirtualPad};
-use comacro_core::drift::{measure, DriftReport, PadCal};
+use comacro_core::calibrate::{Progress, Report, Session};
+use comacro_core::drift::PadCal;
 use comacro_core::engine::{Engine, Mode};
 use comacro_core::input::PadState;
 use comacro_core::player::{Player, Repeat};
@@ -13,7 +14,6 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
 
 const SNAPSHOT_EVERY_MS: u64 = 16;
-const CALIBRATE_MS: u64 = 3000;
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -24,9 +24,12 @@ pub enum Cmd {
     RecordStop,
     Play { mac: Macro, speed: f32, repeat: Repeat },
     Stop,
-    SetCal { cal: PadCal },
+    SetCal { cal: Box<PadCal> },
     /// `stick`: 0 sol, 1 sağ.
     Calibrate { stick: u8 },
+    CalibrateCancel,
+    /// Seçili kumandayı titretir; `low` güçlü, `high` hafif motor.
+    Rumble { low: u16, high: u16, ms: u32 },
     CheckDriver,
     Shutdown,
 }
@@ -46,22 +49,17 @@ pub struct Snapshot {
     pub hide_available: bool,
     /// Seçili kumanda şu an diğer uygulamalardan gizli mi.
     pub hidden: bool,
+    pub calibration: Option<Progress>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 pub enum Event {
-    State(Snapshot),
+    State(Box<Snapshot>),
     /// Adı ve tarihi boştur; arayüz kaydederken doldurur.
     Recorded(Macro),
-    Calibrated { stick: u8, report: Option<DriftReport>, error: Option<String> },
+    Calibrated { stick: u8, report: Box<Report> },
     Error(String),
-}
-
-struct Calibration {
-    stick: u8,
-    until_ms: u64,
-    samples: Vec<(i16, i16)>,
 }
 
 pub struct Runner<S, V> {
@@ -81,7 +79,7 @@ pub struct Runner<S, V> {
     out: PadState,
     record_started: u64,
     last_snapshot: Option<u64>,
-    calibration: Option<Calibration>,
+    calibration: Option<Session>,
     hider: Option<Box<dyn Hider>>,
     /// Gizlenmeye çalışılan aygıt; başarısız denemeyi her adımda yinelememek için.
     hide_target: Option<String>,
@@ -201,6 +199,9 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
                 if self.pads.iter().any(|p| p.id == id) {
                     // Kayıt tek bir kumandaya aittir.
                     self.finish_recording(&mut events);
+                    if self.selected != Some(id) {
+                        self.calibration = None;
+                    }
                     self.selected = Some(id);
                 }
             }
@@ -235,12 +236,19 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
                 self.engine.stop();
             }
             Cmd::SetCal { cal } => {
-                self.cal = cal;
-                self.engine.set_cal(cal);
+                self.cal = *cal;
+                self.engine.set_cal(*cal);
             }
             Cmd::Calibrate { stick } => {
-                let until_ms = (self.clock)() + CALIBRATE_MS;
-                self.calibration = Some(Calibration { stick, until_ms, samples: Vec::new() });
+                if self.selected.is_some() && self.engine.mode() != Mode::Playing {
+                    self.calibration = Some(Session::new(stick));
+                }
+            }
+            Cmd::CalibrateCancel => self.calibration = None,
+            Cmd::Rumble { low, high, ms } => {
+                if let Some(Err(e)) = self.selected.map(|id| self.source.rumble(id, low, high, ms)) {
+                    events.push(Event::Error(e));
+                }
             }
             Cmd::CheckDriver => self.driver_ok = self.pad.available(),
             Cmd::Shutdown => {
@@ -257,16 +265,15 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
     }
 
     fn sample_calibration(&mut self, now: u64, input: Option<PadState>, events: &mut Vec<Event>) {
-        let Some(c) = &mut self.calibration else { return };
-        if let Some(s) = input {
-            c.samples.push(if c.stick == 0 { (s.lx, s.ly) } else { (s.rx, s.ry) });
-        }
-        if now >= c.until_ms {
-            let (report, error) = match measure(&c.samples) {
-                Ok(r) => (Some(r), None),
-                Err(e) => (None, Some(e.to_string())),
-            };
-            events.push(Event::Calibrated { stick: c.stick, report, error });
+        let Some(session) = &mut self.calibration else { return };
+        // Kumanda koptu: yarım ölçüm başka kumandayla sürmesin.
+        let Some(s) = input else {
+            self.calibration = None;
+            return;
+        };
+        let (x, y) = if session.stick() == 0 { (s.lx, s.ly) } else { (s.rx, s.ry) };
+        if let Some(report) = session.sample(now, x, y) {
+            events.push(Event::Calibrated { stick: session.stick(), report: Box::new(report) });
             self.calibration = None;
         }
     }
@@ -315,7 +322,7 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
 
         if self.last_snapshot.is_none_or(|t| now.saturating_sub(t) >= SNAPSHOT_EVERY_MS) {
             self.last_snapshot = Some(now);
-            events.push(Event::State(self.snapshot(now)));
+            events.push(Event::State(Box::new(self.snapshot(now))));
         }
         events
     }
@@ -332,6 +339,7 @@ impl<S: PadSource, V: VirtualPad> Runner<S, V> {
             driver_ok: self.driver_ok,
             hide_available: self.hider.is_some(),
             hidden: self.hidden,
+            calibration: self.calibration.as_ref().map(Session::progress),
             record_ms: if recording { now.saturating_sub(self.record_started) as u32 } else { 0 },
         }
     }
@@ -403,6 +411,7 @@ where
 mod tests {
     use super::*;
     use crate::{OutputError, PadInfo, PadSource, VirtualPad};
+    use comacro_core::calibrate::Step;
     use comacro_core::input::{PadKind, PadState};
     use comacro_core::player::Repeat;
     use std::sync::{Arc, Mutex};
@@ -566,6 +575,8 @@ mod tests {
             r#"{"type":"recordStart"}"#,
             r#"{"type":"checkDriver"}"#,
             r#"{"type":"calibrate","stick":1}"#,
+            r#"{"type":"calibrateCancel"}"#,
+            r#"{"type":"rumble","low":1,"high":65535,"ms":200}"#,
             r#"{"type":"play","speed":1.0,"repeat":{"times":3},"mac":{"version":2,"name":"","created_at":"","duration_ms":1,"frames":[]}}"#,
             r#"{"type":"setCal","cal":{"left":{"center_x":0,"center_y":0,"inner":0.1,"outer":1},"right":{"center_x":0,"center_y":0,"inner":0.1,"outer":1}}}"#,
         ] {
@@ -652,12 +663,45 @@ mod tests {
         assert!(s.correction && s.hide_available && !s.hidden);
     }
     #[test]
-    fn calibration_measures_resting_drift() {
+    fn calibration_reports_progress_and_the_measured_stick() {
         let (mut r, w) = setup();
-        w.lock().unwrap().state.lx = 3277;
-        r.handle(Cmd::Calibrate { stick: 0 });
+        w.lock().unwrap().state.rx = 3277;
+        r.handle(Cmd::Calibrate { stick: 1 });
         let ev = run(&mut r, &w, 3100);
-        let report = ev.iter().find_map(|e| match e { Event::Calibrated { report, .. } => *report, _ => None });
-        assert!((report.unwrap().center_x - 0.1).abs() < 0.001);
+        assert_eq!(last_snapshot(&ev).calibration.as_ref().unwrap().step, Step::Release);
+        for (x, y) in [(32767, 0), (0, 32767), (-32767, 0), (0, -32767)] {
+            w.lock().unwrap().state = PadState { rx: x, ry: y, ..Default::default() };
+            run(&mut r, &w, 30);
+            w.lock().unwrap().state = PadState { rx: 3277, ..Default::default() };
+            run(&mut r, &w, 450);
+        }
+        let mut ev = Vec::new();
+        for i in 0..1600 {
+            let a = (i as f32).to_radians();
+            w.lock().unwrap().state = PadState { rx: (a.cos() * 32767.0) as i16, ry: (a.sin() * 32767.0) as i16, ..Default::default() };
+            ev.extend(run(&mut r, &w, 1));
+        }
+        let got = ev.iter().find_map(|e| match e { Event::Calibrated { stick, report } => Some((*stick, report.cal)), _ => None });
+        let (stick, cal) = got.expect("sonuç yok");
+        assert_eq!(stick, 1);
+        assert!((cal.center_x - 0.1).abs() < 0.002);
+        assert!(last_snapshot(&ev).calibration.is_none());
+    }
+    #[test]
+    fn unplugging_cancels_the_calibration() {
+        let (mut r, w) = setup();
+        r.handle(Cmd::Calibrate { stick: 0 });
+        assert!(last_snapshot(&run(&mut r, &w, 40)).calibration.is_some());
+        w.lock().unwrap().pads = vec![2];
+        assert!(last_snapshot(&run(&mut r, &w, 40)).calibration.is_none());
+    }
+    #[test]
+    fn selecting_another_pad_cancels_the_calibration() {
+        let (mut r, w) = setup();
+        w.lock().unwrap().pads = vec![1, 2];
+        run(&mut r, &w, 2);
+        r.handle(Cmd::Calibrate { stick: 0 });
+        r.handle(Cmd::Select { id: 2 });
+        assert!(last_snapshot(&run(&mut r, &w, 40)).calibration.is_none());
     }
 }

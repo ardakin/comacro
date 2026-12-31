@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Guided stick calibration: rest, release and edge steps with a before/after result
+- Per-direction range correction, so a full push reaches 100% everywhere
+- Test tab: live inputs, circularity test, triggers and vibration
+- Hotkeys are set by pressing the key
+- Input history no longer shows scroll bars
+
 ## 2.0.1
 
 - Title bar logo follows the selected theme

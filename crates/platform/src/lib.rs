@@ -20,6 +20,9 @@ pub trait PadSource {
     /// Olayları işler ve bağlı kumandaları döndürür.
     fn poll(&mut self) -> Vec<PadInfo>;
     fn read(&mut self, id: u32) -> Option<PadState>;
+    fn rumble(&mut self, _id: u32, _low: u16, _high: u16, _ms: u32) -> Result<(), String> {
+        Err("titreşim desteklenmiyor".into())
+    }
 }
 
 pub trait VirtualPad {
